@@ -172,5 +172,9 @@
 	"mergeClipsUnavailable": "L’unione richiede riprese continue con la stessa velocità e le stesse impostazioni audio.",
 	"mergeClips": "Unisci clip",
 	"captionStyleClassic": "Classico",
-	"captionStyleReveal": "Rivela"
+	"captionStyleReveal": "Rivela",
+	"liquidGlass": "Scheda in vetro liquido",
+	"glassOff": "No",
+	"glassLight": "Chiaro",
+	"glassDark": "Scuro"
 }

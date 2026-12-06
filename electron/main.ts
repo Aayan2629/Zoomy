@@ -303,14 +303,14 @@ const authCallbacks = createAuthCallbackController({
 	loopbackReturn: process.platform !== "darwin",
 	focusApp: () => bringAppForward(),
 });
-// Lets a browser link (e.g. "Open in Recordly") that launched a new process on
+// Lets a browser link (e.g. "Open in Zoomy") that launched a new process on
 // Windows/Linux bring the running instance forward instead of a new window.
 const appLinks = createAppLinkRelay({
 	directory: path.join(app.getPath("userData"), "app-links"),
 	protocol: authCallbacks.protocol,
 });
 
-/** Bring Recordly forward after a sign-in return or an "Open in Recordly" link. */
+/** Bring Recordly forward after a sign-in return or an "Open in Zoomy" link. */
 function bringAppForward() {
 	if (isAppQuitting) return;
 	focusOrCreateMainWindow();
@@ -1103,7 +1103,7 @@ function updateTrayMenu(recording: boolean = false) {
 	const trayIcon = recording ? getRecordingTrayIcon() : getDefaultTrayIcon();
 	const trayToolTip = recording
 		? nativeT("stopTooltip", { source: selectedSourceName })
-		: "Recordly";
+		: "Zoomy";
 	const menuTemplate = recording
 		? [
 				{

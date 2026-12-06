@@ -303,7 +303,7 @@ export function BillingSessionProvider({
 							CLOUD_SHARE_ENDPOINT
 								? translate(
 										"billing.restartForBilling",
-										"Restart Recordly to connect plan management.",
+										"Restart Zoomy to connect plan management.",
 									)
 								: translate(
 										"billing.cloudNotConfigured",
@@ -493,7 +493,7 @@ export function BillingSessionProvider({
 			setError(
 				translate(
 					"billing.checkoutNotVerified",
-					"Checkout is not available until Recordly verifies the plan and its price.",
+					"Checkout is not available until Zoomy verifies the plan and its price.",
 				),
 			);
 			return;

@@ -172,5 +172,9 @@
 	"mergeClipsUnavailable": "合并需要连续的素材，并且速度和音频设置必须一致。",
 	"mergeClips": "合并片段",
 	"captionStyleClassic": "经典",
-	"captionStyleReveal": "逐词显现"
+	"captionStyleReveal": "逐词显现",
+	"liquidGlass": "液态玻璃卡片",
+	"glassOff": "关",
+	"glassLight": "浅色",
+	"glassDark": "深色"
 }

@@ -170,7 +170,7 @@ export function AppUpdateSettings() {
 	const statuses: Record<Summary["status"], string> = {
 		idle: t("settings.appPreferences.updateIdle", "Ready to check for updates."),
 		checking: t("settings.appPreferences.updateChecking", "Checking for updates…"),
-		"up-to-date": t("settings.appPreferences.updateCurrent", "Recordly is up to date."),
+		"up-to-date": t("settings.appPreferences.updateCurrent", "Zoomy is up to date."),
 		available: t("capture.updateAvailableDetail"),
 		downloading: t("capture.updateDownloadingDetail"),
 		ready: t("updates.saveFirst", "Save your work, then restart when you’re ready."),
@@ -198,11 +198,11 @@ export function AppUpdateSettings() {
 					: DownloadSimpleIcon;
 
 	const statusTitle = ready
-		? t("updates.ready", "Recordly {{version}} is ready to install.", {
+		? t("updates.ready", "Zoomy {{version}} is ready to install.", {
 				version: summary.availableVersion ?? "",
 			})
 		: available
-			? t("updates.available", "Recordly {{version}} is available.", {
+			? t("updates.available", "Zoomy {{version}} is available.", {
 					version: summary.availableVersion ?? "",
 				})
 			: downloading

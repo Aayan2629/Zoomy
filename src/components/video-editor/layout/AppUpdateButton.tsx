@@ -123,7 +123,7 @@ export function AppUpdateButton() {
 							{downloading
 								? t(
 										"updates.backgroundProgress",
-										"Downloading Recordly {{version}} in the background · {{progress}}",
+										"Downloading Zoomy {{version}} in the background · {{progress}}",
 										{
 											version: payload.version,
 											progress: new Intl.NumberFormat(locale, {
@@ -135,7 +135,7 @@ export function AppUpdateButton() {
 								: ready
 									? t(
 											"updates.ready",
-											"Recordly {{version}} is ready to install.",
+											"Zoomy {{version}} is ready to install.",
 											{
 												version: payload.version,
 											},
@@ -147,7 +147,7 @@ export function AppUpdateButton() {
 											)
 										: t(
 												"updates.available",
-												"Recordly {{version}} is available.",
+												"Zoomy {{version}} is available.",
 												{
 													version: payload.version,
 												},

@@ -37,10 +37,10 @@ class NoCaptionAudioError extends Error {}
 class CaptionAudioExtractionError extends Error {}
 
 const audioFailureMessages = {
-	"source-unreadable": "Recordly could not read a source file for captions.",
-	"ffmpeg-unavailable": "Recordly could not start FFmpeg to prepare audio for captions.",
+	"source-unreadable": "Zoomy could not read a source file for captions.",
+	"ffmpeg-unavailable": "Zoomy could not start FFmpeg to prepare audio for captions.",
 	"extraction-timeout": "Preparing audio for captions timed out.",
-	"extraction-failed": "Recordly could not extract audio from the source files for captions.",
+	"extraction-failed": "Zoomy could not extract audio from the source files for captions.",
 } as const;
 const captionSystemErrors = new Set([
 	"EACCES",
@@ -174,7 +174,7 @@ export async function resolveWhisperExecutablePath(preferredPath?: string | null
 
 	throw new Error(
 		`No Whisper runtime was found for ${process.platform}/${process.arch}. ` +
-			"This Recordly build is missing its bundled caption runtime. Reinstall or update Recordly, or select a whisper-cli executable in Caption settings.",
+			"This Zoomy build is missing its bundled caption runtime. Reinstall or update Zoomy, or select a whisper-cli executable in Caption settings.",
 	);
 }
 

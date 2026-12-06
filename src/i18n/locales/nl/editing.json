@@ -172,5 +172,9 @@
 	"mergeClipsUnavailable": "Samenvoegen vereist aaneengesloten beeldmateriaal met dezelfde snelheid en audio-instellingen.",
 	"mergeClips": "Clips samenvoegen",
 	"captionStyleClassic": "Klassiek",
-	"captionStyleReveal": "Onthullen"
+	"captionStyleReveal": "Onthullen",
+	"liquidGlass": "Vloeibaar-glaskaart",
+	"glassOff": "Uit",
+	"glassLight": "Licht",
+	"glassDark": "Donker"
 }

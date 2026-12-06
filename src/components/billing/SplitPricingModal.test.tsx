@@ -212,8 +212,8 @@ function checkoutReady(prices: unknown[]) {
 }
 it.each([
 	["share", "Get Plus to share", "Unlimited links with 1080p playback"],
-	["commercial", "Get Plus for commercial use", "Use Recordly for commercial projects"],
-	["general", "Upgrade to Plus", "Use Recordly for commercial projects"],
+	["commercial", "Get Plus for commercial use", "Use Zoomy for commercial projects"],
+	["general", "Upgrade to Plus", "Use Zoomy for commercial projects"],
 ])("uses the heading and lead benefit for a %s upgrade", (reason, heading, firstBenefit) => {
 	checkoutReady([price]);
 	state.billing.pricingReason = reason;
@@ -221,7 +221,7 @@ it.each([
 	expect(all).toContain(heading);
 	expect(all).toContain("For professionals and small teams");
 	const benefits = [
-		"Use Recordly for commercial projects",
+		"Use Zoomy for commercial projects",
 		"Unlimited links with 1080p playback",
 		"Store everything on the cloud",
 	];
@@ -256,7 +256,7 @@ it("states the renewal price and early bird end for an intro discount", () => {
 	checkoutReady([{ ...price, regularUnitAmount: 1500, promotion: "early_bird" }]);
 	const all = texts(SplitPricingModal({ onSignIn: vi.fn() }));
 	expect(all).toContain("Then $15/month");
-	expect(all).toContain("Early bird price ends with Recordly 2.0");
+	expect(all).toContain("Early bird price ends with Zoomy 2.0");
 	expect(all).toContain("first month");
 });
 it("shows the active plan heading even when pricing was opened from a feature", () => {

@@ -172,5 +172,9 @@
 	"mergeClipsUnavailable": "A mesclagem exige gravações contínuas com a mesma velocidade e as mesmas configurações de áudio.",
 	"mergeClips": "Mesclar clipes",
 	"captionStyleClassic": "Clássico",
-	"captionStyleReveal": "Revelar"
+	"captionStyleReveal": "Revelar",
+	"liquidGlass": "Cartão de vidro líquido",
+	"glassOff": "Não",
+	"glassLight": "Claro",
+	"glassDark": "Escuro"
 }

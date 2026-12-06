@@ -172,5 +172,9 @@
 	"mergeClipsUnavailable": "병합하려면 속도 및 오디오 설정이 같은 연속된 영상이어야 합니다.",
 	"mergeClips": "클립 병합",
 	"captionStyleClassic": "클래식",
-	"captionStyleReveal": "리빌"
+	"captionStyleReveal": "리빌",
+	"liquidGlass": "리퀴드 글래스 카드",
+	"glassOff": "끄기",
+	"glassLight": "밝게",
+	"glassDark": "어둡게"
 }

@@ -189,7 +189,8 @@ export function renderText(
 	lines.forEach((line, index) => {
 		const currentY = startY + index * lineHeight;
 
-		if (style.backgroundColor && style.backgroundColor !== "transparent") {
+		// Glass cards already have a panel behind the text, so skip per-line highlights.
+		if (!style.glass && style.backgroundColor && style.backgroundColor !== "transparent") {
 			const metrics = ctx.measureText(line);
 			const verticalPadding = scaledFontSize * 0.1;
 			const horizontalPadding = scaledFontSize * 0.2;

@@ -1,7 +1,7 @@
 {
 	"app": {
-		"name": "Recordly",
-		"editorTitle": "Recordly Editor",
+		"name": "Zoomy",
+		"editorTitle": "Zoomy Editor",
 		"subtitle": "Bildschirmaufzeichnung und -bearbeitung",
 		"language": "Sprache",
 		"manageRecordings": "Aufzeichnungsordner öffnen"
@@ -38,7 +38,7 @@
 		"send": "Feedback senden",
 		"allowReply": "Auf mein Feedback antworten (E-Mail-Adresse teilen)",
 		"sentTitle": "Supportanfrage gesendet",
-		"sentDescription": "Deine Anfrage wurde bei Recordly erfasst.",
+		"sentDescription": "Deine Anfrage wurde bei Zoomy erfasst.",
 		"replyConfirmation": "Ich melde mich von der Adresse {{senderEmail}} aus bei dir.",
 		"replyUnavailable": "Deine E-Mail-Adresse konnte nicht geteilt werden.",
 		"signInRequired": "Melde dich an, um Feedback zu senden.",
@@ -84,10 +84,10 @@
 		"download": "Update herunterladen",
 		"actionFailed": "Update fehlgeschlagen. Versuche es erneut.",
 		"notification": "App-Update",
-		"backgroundProgress": "Recordly {{version}} wird im Hintergrund heruntergeladen · {{progress}}",
-		"ready": "Recordly {{version}} ist zur Installation bereit.",
+		"backgroundProgress": "Zoomy {{version}} wird im Hintergrund heruntergeladen · {{progress}}",
+		"ready": "Zoomy {{version}} ist zur Installation bereit.",
 		"failed": "Das Update konnte nicht abgeschlossen werden. Du kannst es erneut versuchen.",
-		"available": "Recordly {{version}} ist verfügbar.",
+		"available": "Zoomy {{version}} ist verfügbar.",
 		"saveFirst": "Speichere deine Arbeit und starte neu, wenn du bereit bist.",
 		"later": "Später",
 		"downloadingButton": "Wird heruntergeladen · {{progress}}"

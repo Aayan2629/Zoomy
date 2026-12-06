@@ -4,6 +4,7 @@ import {
 	BLUR_ANNOTATION_STRENGTH,
 } from "@/components/video-editor/types";
 import { getAnnotationTextLayout, renderArrow, renderText } from "./annotationDrawing";
+import { drawGlassPanel, getGlassAnimation, isGlassAnnotation } from "./glassCard";
 
 export interface AnnotationRenderAssets {
 	imageCache: Map<string, HTMLImageElement>;
@@ -185,6 +186,30 @@ export async function renderAnnotations(
 
 		switch (annotation.type) {
 			case "text":
+				if (isGlassAnnotation(annotation) && annotation.style.glass) {
+					// Zoomy liquid glass pop-up: slide/fade in, frosted panel, then text.
+					const anim = getGlassAnimation(annotation, currentTimeMs);
+					if (anim.alpha <= 0.001) break;
+					const w = width * anim.scale;
+					const h = height * anim.scale;
+					const gx = x + (width - w) / 2 + anim.offsetFraction * width;
+					const gy = y + (height - h) / 2;
+					ctx.save();
+					ctx.globalAlpha *= anim.alpha;
+					drawGlassPanel(
+						ctx,
+						annotation.style.glass,
+						gx,
+						gy,
+						w,
+						h,
+						effectiveScaleFactor,
+						annotation.style.borderRadius,
+					);
+					renderText(ctx, annotation, gx, gy, w, h, effectiveScaleFactor * anim.scale);
+					ctx.restore();
+					break;
+				}
 				renderText(ctx, annotation, x, y, width, height, effectiveScaleFactor);
 				break;
 
@@ -277,6 +302,12 @@ export async function renderAnnotationToCanvas(
 
 	const ctx = canvas.getContext("2d");
 	if (!ctx) {
+		return null;
+	}
+
+	// Glass cards blur the scene behind them, so (like blur masks) they can't be
+	// pre-rendered as standalone sprites. The exporter composites them per frame.
+	if (isGlassAnnotation(annotation)) {
 		return null;
 	}
 

@@ -172,5 +172,9 @@
 	"mergeClipsUnavailable": "La fusion nécessite des séquences continues avec une vitesse et des réglages audio identiques.",
 	"mergeClips": "Fusionner les clips",
 	"captionStyleClassic": "Classique",
-	"captionStyleReveal": "Révélation"
+	"captionStyleReveal": "Révélation",
+	"liquidGlass": "Carte en verre liquide",
+	"glassOff": "Non",
+	"glassLight": "Clair",
+	"glassDark": "Sombre"
 }

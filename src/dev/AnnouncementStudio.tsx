@@ -642,7 +642,7 @@ function Studio() {
 								<iframe
 									ref={frame}
 									src="/announcement-preview.html"
-									title="Recordly announcement preview"
+									title="Zoomy announcement preview"
 									style={{
 										width,
 										height,
@@ -687,7 +687,7 @@ function Studio() {
 								<p>
 									{dashboard
 										? "Use in dashboard/announcementConfig.ts."
-										: "Matches the current Recordly feed schema."}
+										: "Matches the current Zoomy feed schema."}
 								</p>
 							</div>
 							<div className="studio-actions">

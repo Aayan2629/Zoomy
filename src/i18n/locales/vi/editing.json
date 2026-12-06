@@ -172,5 +172,9 @@
 	"mergeClipsUnavailable": "Chỉ gộp được các đoạn video liền nhau có cùng tốc độ và cài đặt âm thanh.",
 	"mergeClips": "Gộp clip",
 	"captionStyleClassic": "Cổ điển",
-	"captionStyleReveal": "Hiện dần"
+	"captionStyleReveal": "Hiện dần",
+	"liquidGlass": "Thẻ kính lỏng",
+	"glassOff": "Tắt",
+	"glassLight": "Sáng",
+	"glassDark": "Tối"
 }

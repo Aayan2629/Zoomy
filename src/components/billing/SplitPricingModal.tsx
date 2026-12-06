@@ -81,7 +81,7 @@ function PlanPrice({ price }: { price: CloudBillingPrice }) {
 			)}
 			{price.promotion === "early_bird" && regularPrice && (
 				<p className="split-upgrade-early-bird split-upgrade-copy text-xs text-pretty text-muted">
-					{t("earlyBirdEnds", "Early bird price ends with Recordly 2.0")}
+					{t("earlyBirdEnds", "Early bird price ends with Zoomy 2.0")}
 				</p>
 			)}
 		</div>
@@ -258,7 +258,7 @@ export function SplitPricingModal({ onSignIn }: { onSignIn: () => void }) {
 		{
 			reason: "commercial",
 			icon: Briefcase,
-			label: t("outcomeLicenseTitle", "Use Recordly for commercial projects"),
+			label: t("outcomeLicenseTitle", "Use Zoomy for commercial projects"),
 		},
 		{
 			reason: "share",
@@ -275,7 +275,7 @@ export function SplitPricingModal({ onSignIn }: { onSignIn: () => void }) {
 			<Modal.Backdrop variant="blur">
 				<Modal.Container size="sm" scroll="inside" placement="center">
 					<Modal.Dialog
-						aria-label="Recordly Plus"
+						aria-label="Zoomy Plus"
 						className="split-upgrade-modal max-sm:p-5"
 					>
 						<Modal.CloseTrigger aria-label={appT("common.actions.close", "Close")} />

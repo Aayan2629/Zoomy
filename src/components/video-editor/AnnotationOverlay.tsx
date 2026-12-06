@@ -1,6 +1,11 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { Rnd } from "react-rnd";
 import { useScopedT } from "@/contexts/I18nContext";
+import {
+	GLASS_ENTER_MS,
+	GLASS_SLIDE_DISTANCE,
+	getGlassPreviewStyle,
+} from "@/lib/exporter/glassCard";
 import { getSquircleCssRadius } from "@/lib/geometry/squircle";
 import { cn } from "@/lib/utils";
 import { getArrowComponent } from "./ArrowSvgs";
@@ -108,9 +113,20 @@ export function AnnotationOverlay({
 		textInputRef.current?.select();
 	}, [isEditing]);
 
+	// Zoomy liquid glass pop-up (text only). Mirrors drawGlassPanel() in the exporter.
+	const glassTint = annotation.type === "text" ? annotation.style.glass : undefined;
+	const glassStyle: CSSProperties | undefined = glassTint
+		? ({
+				...getGlassPreviewStyle(glassTint, sizeScale, annotation.style.borderRadius),
+				// Slide in from the side the card sits on, like the export does.
+				"--zoomy-glass-from": `${(annotation.position.x + annotation.size.width / 2 >= 50 ? 1 : -1) * GLASS_SLIDE_DISTANCE * 100}%`,
+				animation: `zoomy-glass-in ${GLASS_ENTER_MS}ms cubic-bezier(0.22, 1, 0.36, 1) both`,
+			} as CSSProperties)
+		: undefined;
+
 	const textStyle: CSSProperties = {
 		color: annotation.style.color,
-		backgroundColor: annotation.style.backgroundColor,
+		backgroundColor: glassTint ? "transparent" : annotation.style.backgroundColor,
 		fontSize: `${annotation.style.fontSize * sizeScale}px`,
 		fontFamily: annotation.style.fontFamily,
 		fontWeight: annotation.style.fontWeight,
@@ -425,8 +441,9 @@ export function AnnotationOverlay({
 					annotation.type === "text" && "bg-transparent",
 					annotation.type === "image" && "bg-transparent",
 					annotation.type === "figure" && "bg-transparent",
-					isSelected && "shadow-lg",
+					isSelected && !glassTint && "shadow-lg",
 				)}
+				style={glassStyle}
 			>
 				{renderContent()}
 			</div>

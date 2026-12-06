@@ -483,7 +483,12 @@ export interface AnnotationTextStyle {
 	textDecoration: "none" | "underline";
 	textAlign: "left" | "center" | "right";
 	borderRadius: number;
+	/** Zoomy: draw this text pop-up on a frosted "liquid glass" card. Off when unset. */
+	glass?: GlassTint;
 }
+
+/** Zoomy: tint of a liquid glass pop-up card. */
+export type GlassTint = "light" | "dark";
 
 function getDefaultAnnotationFontFamily() {
 	return '"SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif';

@@ -169,7 +169,7 @@ export function getLightningErrorGuidance(
 			);
 		}
 		guidance.add(
-			"The input video decoder failed before Recordly could finish rendering the source frames.",
+			"The input video decoder failed before Zoomy could finish rendering the source frames.",
 		);
 		guidance.add(
 			"If only this recording fails, remux or convert it to a standard H.264 MP4; the source may contain a damaged or unsupported frame.",

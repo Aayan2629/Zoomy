@@ -13,7 +13,7 @@ export class AppErrorBoundary extends Component<{ children: ReactNode }, { error
 	}
 	componentDidCatch(error: Error, info: ErrorInfo) {
 		recordReactCrash(error, info.componentStack);
-		console.error("[Recordly] View failed:", error, info.componentStack ?? "");
+		console.error("[Zoomy] View failed:", error, info.componentStack ?? "");
 	}
 	render() {
 		if (!this.state.error) return this.props.children;

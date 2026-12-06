@@ -75,7 +75,7 @@ export function createReleaseVersionCatalog(
 				return [...catalog.values()].map((item) => item.release);
 			inFlight ??= (async () => {
 				const response = await fetcher(RELEASES_API, {
-					headers: { Accept: "application/vnd.github+json", "User-Agent": "Recordly" },
+					headers: { Accept: "application/vnd.github+json", "User-Agent": "Zoomy" },
 					signal: AbortSignal.timeout(10_000),
 				});
 				if (!response.ok) throw new Error(`Release lookup failed (${response.status}).`);

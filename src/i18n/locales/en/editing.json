@@ -172,5 +172,9 @@
 	"mergeClipsUnavailable": "Merge requires continuous footage with matching speed and audio settings.",
 	"mergeClips": "Merge clips",
 	"captionStyleClassic": "Classic",
-	"captionStyleReveal": "Reveal"
+	"captionStyleReveal": "Reveal",
+	"liquidGlass": "Liquid glass card",
+	"glassOff": "Off",
+	"glassLight": "Light",
+	"glassDark": "Dark"
 }
