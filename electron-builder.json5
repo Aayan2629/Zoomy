@@ -72,6 +72,10 @@
     {
       "from": "public/wallpapers",
       "to": "assets/wallpapers"
+    },
+    {
+      "from": "public/sfx",
+      "to": "assets/sfx"
     }
   ],
   "publish": [
@@ -98,7 +102,7 @@
         "arch": ["x64", "arm64"]
       }
     ],
-    "icon": "icons/icons/mac/Recordly.icon",
+    "icon": "icons/icons/mac/Zoomy.icon",
     "artifactName": "${productName}-${arch}.${ext}",
     "extendInfo": {
       "NSAudioCaptureUsageDescription": "Zoomy needs audio capture permission to record system audio.",

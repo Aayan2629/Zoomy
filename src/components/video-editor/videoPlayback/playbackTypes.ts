@@ -11,6 +11,7 @@ import {
 	type CursorClickEffectStyle,
 	type CursorStyle,
 	type CursorTelemetryPoint,
+	type FigureData,
 	type Padding,
 	type WebcamOverlaySettings,
 	type ZoomFocus,
@@ -95,6 +96,8 @@ export interface VideoPlaybackProps {
 	onSelectAnnotation?: (id: string | null) => void;
 	onAnnotationPositionChange?: (id: string, position: { x: number; y: number }) => void;
 	onAnnotationSizeChange?: (id: string, size: { width: number; height: number }) => void;
+	/** Zoomy: rotate handle on arrows commits the new angle through this. */
+	onAnnotationFigureDataChange?: (id: string, figureData: FigureData) => void;
 	onAnnotationContentChange?: (id: string, content: string) => void;
 	onAnnotationDelete?: (id: string) => void;
 	cursorTelemetry?: CursorTelemetryPoint[];

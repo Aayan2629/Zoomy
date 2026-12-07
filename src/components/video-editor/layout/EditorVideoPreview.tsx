@@ -15,6 +15,7 @@ type Handlers = Pick<
 	| "onSelectAnnotation"
 	| "onAnnotationPositionChange"
 	| "onAnnotationSizeChange"
+	| "onAnnotationFigureDataChange"
 	| "onAnnotationContentChange"
 	| "onAnnotationDelete"
 >;

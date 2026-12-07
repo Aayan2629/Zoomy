@@ -4,7 +4,15 @@ import {
 	BLUR_ANNOTATION_STRENGTH,
 } from "@/components/video-editor/types";
 import { getAnnotationTextLayout, renderArrow, renderText } from "./annotationDrawing";
-import { drawGlassPanel, getGlassAnimation, isGlassAnnotation } from "./glassCard";
+import {
+	applyAnimationToRect,
+	drawGlassPanel,
+	getPopupAnimation,
+	isRichCard,
+	needsFrameComposite,
+	resolveGlass,
+} from "./glassCard";
+import { renderAppleCard, renderRichCard } from "./richCard";
 
 export interface AnnotationRenderAssets {
 	imageCache: Map<string, HTMLImageElement>;
@@ -172,46 +180,44 @@ export async function renderAnnotations(
 	};
 
 	for (const annotation of sortedAnnotations) {
-		const rect = transformAnnotationRect(
-			{
-				x: annotationRect.x + (annotation.position.x / 100) * annotationRect.width,
-				y: annotationRect.y + (annotation.position.y / 100) * annotationRect.height,
-				width: (annotation.size.width / 100) * annotationRect.width,
-				height: (annotation.size.height / 100) * annotationRect.height,
-			},
-			sceneTransform,
-		);
+		const baseRect = {
+			x: annotationRect.x + (annotation.position.x / 100) * annotationRect.width,
+			y: annotationRect.y + (annotation.position.y / 100) * annotationRect.height,
+			width: (annotation.size.width / 100) * annotationRect.width,
+			height: (annotation.size.height / 100) * annotationRect.height,
+		};
+		// Zoomy: pinned pop-ups ignore the camera, so they stay put while it zooms.
+		const pinned = annotation.type !== "blur" && !!annotation.style?.pinToFrame;
+		const cameraRect = transformAnnotationRect(baseRect, pinned ? undefined : sceneTransform);
+		// Zoomy: in/out animation (slide, fade, pop, ...). Plain pop-ups are unaffected.
+		const anim = getPopupAnimation(annotation, currentTimeMs);
+		if (anim.alpha <= 0.001) continue;
+		const rect = applyAnimationToRect(cameraRect, anim);
 		const { x, y, width, height } = rect;
-		const effectiveScaleFactor = scaleFactor * (sceneTransform?.scale ?? 1);
+		const effectiveScaleFactor =
+			scaleFactor * (pinned ? 1 : (sceneTransform?.scale ?? 1)) * anim.scale;
+		// Only touch canvas state for pop-ups that are mid-animation.
+		const animating = anim.alpha < 1;
+		if (animating) {
+			ctx.save();
+			ctx.globalAlpha *= anim.alpha;
+		}
 
 		switch (annotation.type) {
-			case "text":
-				if (isGlassAnnotation(annotation) && annotation.style.glass) {
-					// Zoomy liquid glass pop-up: slide/fade in, frosted panel, then text.
-					const anim = getGlassAnimation(annotation, currentTimeMs);
-					if (anim.alpha <= 0.001) break;
-					const w = width * anim.scale;
-					const h = height * anim.scale;
-					const gx = x + (width - w) / 2 + anim.offsetFraction * width;
-					const gy = y + (height - h) / 2;
-					ctx.save();
-					ctx.globalAlpha *= anim.alpha;
-					drawGlassPanel(
-						ctx,
-						annotation.style.glass,
-						gx,
-						gy,
-						w,
-						h,
-						effectiveScaleFactor,
-						annotation.style.borderRadius,
-					);
-					renderText(ctx, annotation, gx, gy, w, h, effectiveScaleFactor * anim.scale);
-					ctx.restore();
-					break;
+			case "text": {
+				const glass = resolveGlass(annotation.style);
+				if (glass) {
+					drawGlassPanel(ctx, glass, x, y, width, height, effectiveScaleFactor);
 				}
-				renderText(ctx, annotation, x, y, width, height, effectiveScaleFactor);
+				if (annotation.style.cardLayout === "apple") {
+					renderAppleCard(ctx, annotation, x, y, width, height, effectiveScaleFactor);
+				} else if (isRichCard(annotation)) {
+					renderRichCard(ctx, annotation, x, y, width, height, effectiveScaleFactor);
+				} else {
+					renderText(ctx, annotation, x, y, width, height, effectiveScaleFactor);
+				}
 				break;
+			}
 
 			case "image":
 				await renderImage(ctx, annotation, x, y, width, height, assets);
@@ -229,6 +235,7 @@ export async function renderAnnotations(
 						width,
 						height,
 						effectiveScaleFactor,
+						annotation.figureData,
 					);
 				}
 				break;
@@ -284,6 +291,7 @@ export async function renderAnnotations(
 				break;
 			}
 		}
+		if (animating) ctx.restore();
 	}
 }
 
@@ -305,9 +313,9 @@ export async function renderAnnotationToCanvas(
 		return null;
 	}
 
-	// Glass cards blur the scene behind them, so (like blur masks) they can't be
-	// pre-rendered as standalone sprites. The exporter composites them per frame.
-	if (isGlassAnnotation(annotation)) {
+	// Glass, animated, pinned and card-layout pop-ups change every frame or sample
+	// the scene behind them, so the exporter redraws them per frame instead.
+	if (needsFrameComposite(annotation)) {
 		return null;
 	}
 
@@ -343,6 +351,7 @@ export async function renderAnnotationToCanvas(
 				canvasWidth,
 				canvasHeight,
 				scaleFactor,
+				annotation.figureData,
 			);
 			break;
 		case "blur":

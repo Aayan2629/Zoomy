@@ -258,6 +258,10 @@ contextBridge.exposeInMainWorld("electronAPI", {
 	getAssetBasePath: async () => {
 		return await ipcRenderer.invoke("get-asset-base-path");
 	},
+	/** Zoomy: path of a bundled sound effect, ready to use as an audio region. */
+	getSoundEffectPath: (fileName: string): Promise<string | null> => {
+		return ipcRenderer.invoke("zoomy-get-sound-effect-path", fileName);
+	},
 	listAssetDirectory: (relativeDir: string) => {
 		return ipcRenderer.invoke("list-asset-directory", relativeDir);
 	},

@@ -265,7 +265,8 @@
 	"timeline": {
 		"expand": "Zaman Çizelgesini Genişlet",
 		"collapse": "Zaman Çizelgesini Daralt",
-		"unsupportedSpeed": "Bu hız bu cihazda önizleme için desteklenmiyor."
+		"unsupportedSpeed": "Bu hız bu cihazda önizleme için desteklenmiyor.",
+		"resize": "Zaman çizelgesini yeniden boyutlandırmak için sürükleyin"
 	},
 	"openRecordingsFolder": "Kayıtlar klasörünü aç",
 	"theme": {

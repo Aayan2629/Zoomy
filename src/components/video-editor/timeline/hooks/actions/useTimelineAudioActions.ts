@@ -28,6 +28,7 @@ interface UseTimelineAudioActionsParams {
 		span: { start: number; end: number },
 		audioPath: string,
 		trackIndex?: number,
+		options?: { select?: boolean },
 	) => void;
 	deps?: Partial<TimelineAudioActionsDeps>;
 }
@@ -86,18 +87,17 @@ export function useTimelineAudioActions({
 	const { audio: audioRegions } = regions;
 	const deps = useMemo(() => buildTimelineAudioActionsDeps(depsOverrides), [depsOverrides]);
 
-	const handleAddAudio = useCallback(
-		async (preferredTrackIndex?: number) => {
+	/** Place an audio file (already on disk and approved) at the playhead. */
+	const placeAudioFile = useCallback(
+		async (
+			audioPath: string,
+			preferredTrackIndex?: number,
+			/** select: false keeps the current tab/selection (used by sound effects). */
+			options?: { select?: boolean },
+		) => {
 			if (!videoDuration || videoDuration === 0 || totalMs === 0 || !onAudioAdded) {
 				return;
 			}
-
-			const result = await deps.openFilePicker();
-			if (!result?.success || !result.path) {
-				return;
-			}
-
-			const audioPath = result.path;
 			const audioDurationMs = await deps.probeAudioDurationMs(audioPath);
 			if (audioDurationMs <= 0) {
 				deps.reportError(
@@ -135,10 +135,25 @@ export function useTimelineAudioActions({
 				{ start: startPos, end: startPos + placement.durationMs },
 				audioPath,
 				placement.trackIndex,
+				options,
 			);
 		},
 		[videoDuration, totalMs, onAudioAdded, deps, currentTimeMs, audioRegions],
 	);
 
-	return { handleAddAudio };
+	const handleAddAudio = useCallback(
+		async (preferredTrackIndex?: number) => {
+			if (!videoDuration || videoDuration === 0 || totalMs === 0 || !onAudioAdded) {
+				return;
+			}
+			const result = await deps.openFilePicker();
+			if (!result?.success || !result.path) {
+				return;
+			}
+			await placeAudioFile(result.path, preferredTrackIndex);
+		},
+		[videoDuration, totalMs, onAudioAdded, deps, placeAudioFile],
+	);
+
+	return { handleAddAudio, handleAddAudioFile: placeAudioFile };
 }

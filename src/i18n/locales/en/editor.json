@@ -265,7 +265,8 @@
 	"timeline": {
 		"expand": "Expand Timeline",
 		"collapse": "Collapse Timeline",
-		"unsupportedSpeed": "This speed is not supported for preview on this device."
+		"unsupportedSpeed": "This speed is not supported for preview on this device.",
+		"resize": "Drag to resize the timeline"
 	},
 	"openRecordingsFolder": "Open recordings folder",
 	"theme": {

@@ -275,6 +275,7 @@ interface Window {
 			enabled: boolean,
 		) => Promise<{ success: boolean; enabled: boolean }>;
 		getAssetBasePath: () => Promise<string | null>;
+		getSoundEffectPath?: (fileName: string) => Promise<string | null>;
 		getSources: (opts: Electron.SourcesOptions) => Promise<ProcessedDesktopSource[]>;
 		showProjectDashboard: () => Promise<void>;
 		openLoadingRecordingEditor: () => Promise<{ success: boolean }>;

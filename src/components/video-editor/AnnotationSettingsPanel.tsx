@@ -14,10 +14,12 @@ import {
 import { Slider } from "@/components/ui/slider";
 import { toast } from "@/components/ui/toast";
 import { type CustomFont, getCustomFonts } from "@/lib/customFonts";
+import { DIRECTION_ANGLES, getArrowAngle } from "@/lib/exporter/arrowGeometry";
 import { cn } from "@/lib/utils";
 import { useScopedT } from "../../contexts/I18nContext";
 import { getArrowComponent } from "./ArrowSvgs";
 import { AnnotationTextSettings } from "./settings/AnnotationTextSettings";
+import { PopupDesignSettings } from "./settings/PopupDesignSettings";
 import { useScrollFade } from "./settings/useScrollFade";
 import type { AnnotationRegion, AnnotationType, ArrowDirection, FigureData } from "./types";
 
@@ -26,6 +28,7 @@ interface AnnotationSettingsPanelProps {
 	onContentChange: (content: string) => void;
 	onTypeChange: (type: AnnotationType) => void;
 	onStyleChange: (style: Partial<AnnotationRegion["style"]>) => void;
+	onSizeChange?: (size: { width: number; height: number }) => void;
 	onFigureDataChange?: (figureData: FigureData) => void;
 	onBlurIntensityChange?: (intensity: number) => void;
 	onBlurColorChange?: (color: string) => void;
@@ -50,6 +53,7 @@ export function AnnotationSettingsPanel({
 	onContentChange,
 	onTypeChange,
 	onStyleChange,
+	onSizeChange,
 	onFigureDataChange,
 	onBlurIntensityChange,
 	onBlurColorChange,
@@ -267,14 +271,16 @@ export function AnnotationSettingsPanel({
 											return (
 												<ToggleButton
 													isSelected={
-														annotation.figureData?.arrowDirection ===
-														direction
+														getArrowAngle(annotation.figureData) ===
+														DIRECTION_ANGLES[direction]
 													}
 													key={direction}
 													onClick={() => {
+														// Zoomy: a preset direction resets any custom angle.
 														const newFigureData: FigureData = {
 															...annotation.figureData!,
 															arrowDirection: direction,
+															rotation: undefined,
 														};
 														onFigureDataChange?.(newFigureData);
 													}}
@@ -299,6 +305,79 @@ export function AnnotationSettingsPanel({
 												</ToggleButton>
 											);
 										})}
+									</div>
+								</div>
+
+								{/* Zoomy: exact angle and curve */}
+								<div className="space-y-4">
+									<div className="space-y-2">
+										<div className="flex items-center justify-between text-sm">
+											<span className="font-medium text-foreground">
+												{te("arrowAngle", "Angle")}
+											</span>
+											<input
+												type="number"
+												min={0}
+												max={359}
+												aria-label={te("arrowAngle", "Angle")}
+												value={getArrowAngle(annotation.figureData)}
+												onKeyDown={(event) => event.stopPropagation()}
+												onChange={(event) => {
+													const value = Number(event.target.value);
+													if (!Number.isFinite(value)) return;
+													onFigureDataChange?.({
+														...annotation.figureData!,
+														rotation:
+															((Math.round(value) % 360) + 360) % 360,
+													});
+												}}
+												className="h-7 w-16 rounded-md border border-foreground/15 bg-transparent px-2 text-right text-xs tabular-nums"
+											/>
+										</div>
+										<Slider
+											aria-label={te("arrowAngle", "Angle")}
+											value={[getArrowAngle(annotation.figureData)]}
+											onValueChange={([value]) =>
+												onFigureDataChange?.({
+													...annotation.figureData!,
+													rotation: value,
+												})
+											}
+											min={0}
+											max={359}
+											step={1}
+											className="w-full"
+										/>
+									</div>
+									<div className="space-y-2">
+										<div className="flex items-center justify-between text-sm">
+											<span className="font-medium text-foreground">
+												{te("arrowCurve", "Curve")}
+											</span>
+											<span className="text-xs tabular-nums text-muted-foreground">
+												{Math.round(
+													(annotation.figureData?.curve ?? 0) * 100,
+												)}
+											</span>
+										</div>
+										<Slider
+											aria-label={te("arrowCurve", "Curve")}
+											value={[
+												Math.round(
+													(annotation.figureData?.curve ?? 0) * 100,
+												),
+											]}
+											onValueChange={([value]) =>
+												onFigureDataChange?.({
+													...annotation.figureData!,
+													curve: value === 0 ? undefined : value / 100,
+												})
+											}
+											min={-100}
+											max={100}
+											step={1}
+											className="w-full"
+										/>
 									</div>
 								</div>
 
@@ -345,6 +424,16 @@ export function AnnotationSettingsPanel({
 									/>
 								</div>
 							</div>
+						)}
+
+						{/* Zoomy: designs, glass, card layout, animation, pinning */}
+						{annotation.type !== "blur" && (
+							<PopupDesignSettings
+								annotation={annotation}
+								onStyleChange={onStyleChange}
+								onSizeChange={onSizeChange}
+								colorPalette={colorPalette}
+							/>
 						)}
 
 						{annotation.type === "blur" && (

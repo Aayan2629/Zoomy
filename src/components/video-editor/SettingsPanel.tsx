@@ -31,6 +31,7 @@ import {
 	FrameSettings,
 	frameSettingsKeys as frameSettingsKeysForView,
 } from "./settings/FrameSettings";
+import { ArrowsPanel, PopupsPanel, SoundsPanel } from "./settings/PopupsPanel";
 import { SettingsPanelShell, settingsPanelShellKeys } from "./settings/SettingsPanelShell";
 import { pickSettingsProps, resolveSettingsPanelProps } from "./settings/settingsPanelDefaults";
 import type { SettingsPanelProps } from "./settings/settingsPanelProps";
@@ -53,6 +54,7 @@ export function SettingsPanel(input: SettingsPanelProps) {
 		onAnnotationContentChange,
 		onAnnotationTypeChange,
 		onAnnotationStyleChange,
+		onAnnotationSizeChange,
 		onAnnotationFigureDataChange,
 		onAnnotationBlurIntensityChange,
 		onAnnotationBlurColorChange,
@@ -132,6 +134,11 @@ export function SettingsPanel(input: SettingsPanelProps) {
 				}
 				onTypeChange={(type) => onAnnotationTypeChange(selectedAnnotation.id, type)}
 				onStyleChange={(style) => onAnnotationStyleChange(selectedAnnotation.id, style)}
+				onSizeChange={
+					onAnnotationSizeChange
+						? (size) => onAnnotationSizeChange(selectedAnnotation.id, size)
+						: undefined
+				}
 				onFigureDataChange={
 					onAnnotationFigureDataChange
 						? (figureData) =>
@@ -205,6 +212,22 @@ export function SettingsPanel(input: SettingsPanelProps) {
 				);
 			case "zoom":
 				return <ZoomSettings {...pickSettingsProps(props, zoomSettingsKeys)} />;
+			case "popups":
+				return (
+					<PopupsPanel
+						annotationRegions={annotationRegions ?? []}
+						selectedAnnotationId={selectedAnnotationId}
+					/>
+				);
+			case "arrows":
+				return (
+					<ArrowsPanel
+						annotationRegions={annotationRegions ?? []}
+						selectedAnnotationId={selectedAnnotationId}
+					/>
+				);
+			case "sounds":
+				return <SoundsPanel />;
 			case "clip":
 				return (
 					<ClipSettings

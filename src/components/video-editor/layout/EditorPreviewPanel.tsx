@@ -42,6 +42,15 @@ import { SlidingHighlight } from "@/components/ui/sliding-highlight";
 import type { useI18n } from "@/contexts/I18nContext";
 import { useI18n as useUiLocale } from "@/contexts/I18nContext";
 import { useShortcuts } from "@/contexts/ShortcutsContext";
+import {
+	ADD_POPUP_EVENT,
+	ADD_SOUND_EVENT,
+	type AddPopupDetail,
+	type AddSoundDetail,
+	FOCUS_POPUP_EVENT,
+	type FocusPopupDetail,
+	takeNextPopupDesign,
+} from "@/lib/popupEvents";
 import { bindingsEqual, CLEAR_ALL_ZOOMS_SHORTCUT, formatBinding } from "@/lib/shortcuts";
 import type { AspectRatio } from "@/utils/aspectRatioUtils";
 import type { useVideoEditorAudio } from "../audio/useVideoEditorAudio";
@@ -54,6 +63,7 @@ import { formatPlaybackTime } from "../playbackTime";
 import type { useAppearanceState } from "../state/useAppearanceState";
 import type { useTimelineState } from "../state/useTimelineState";
 import type { TimelineEditorHandle } from "../timeline/TimelineEditor";
+import type { AnnotationType } from "../types";
 import type { VideoPlaybackRef } from "../VideoPlayback";
 import type { VideoPlaybackProps } from "../videoPlayback/playbackTypes";
 import { AnnotationToolbar } from "./AnnotationToolbar";
@@ -169,6 +179,64 @@ export function EditorPreviewPanel(props: Props) {
 		if (cropWasOpen.current && !isCropping) cropButton.current?.focus();
 		cropWasOpen.current = isCropping;
 	}, [isCropping]);
+
+	// Add a pop-up at the playhead (used by the toolbar and the Zoomy Pop-ups tab).
+	const addAnnotationAtPlayhead = (type: AnnotationType) => {
+		videoPlaybackRef.current?.pause();
+		setIsPlaying(false);
+		const nextTrack = timeline.annotationRegions.reduce(
+			(next, region) => Math.max(next, (region.trackIndex ?? 0) + 1),
+			0,
+		);
+		timelineRef.current?.addAnnotation(
+			nextTrack,
+			type,
+			videoPlaybackRef.current?.getAnnotationPlacement?.() ?? undefined,
+		);
+	};
+	const addAnnotationRef = useRef(addAnnotationAtPlayhead);
+	addAnnotationRef.current = addAnnotationAtPlayhead;
+	const canAddAnnotation = !!videoPath && isPreviewReady && !isCropping;
+	const seekRef = useRef(playback.handleSeek);
+	seekRef.current = playback.handleSeek;
+	const selectRef = useRef(handleSelectAnnotation);
+	selectRef.current = handleSelectAnnotation;
+
+	// Zoomy: listen for requests from the Pop-ups tab in the sidebar.
+	const timelineHandleRef = timelineRef;
+	useEffect(() => {
+		const timeline = timelineHandleRef;
+		const onAdd = (event: Event) => {
+			const detail = (event as CustomEvent<AddPopupDetail>).detail;
+			if (!canAddAnnotation || !detail) {
+				takeNextPopupDesign(); // drop the unused design so it can't leak
+				return;
+			}
+			addAnnotationRef.current(detail.type);
+		};
+		const onFocus = (event: Event) => {
+			const detail = (event as CustomEvent<FocusPopupDetail>).detail;
+			if (!detail) return;
+			// Land just inside the pop-up so it's visible (past its in-animation).
+			seekRef.current((detail.startMs + 600) / 1000, { pause: true });
+			selectRef.current(detail.id);
+		};
+		const onSound = async (event: Event) => {
+			const detail = (event as CustomEvent<AddSoundDetail>).detail;
+			if (!canAddAnnotation || !detail?.fileName) return;
+			const soundPath = await window.electronAPI?.getSoundEffectPath?.(detail.fileName);
+			if (!soundPath) return;
+			await timeline.current?.addAudioFile(soundPath, undefined, { select: false });
+		};
+		window.addEventListener(ADD_POPUP_EVENT, onAdd);
+		window.addEventListener(FOCUS_POPUP_EVENT, onFocus);
+		window.addEventListener(ADD_SOUND_EVENT, onSound);
+		return () => {
+			window.removeEventListener(ADD_POPUP_EVENT, onAdd);
+			window.removeEventListener(FOCUS_POPUP_EVENT, onFocus);
+			window.removeEventListener(ADD_SOUND_EVENT, onSound);
+		};
+	}, [canAddAnnotation, timelineHandleRef]);
 	const clearZoomsLabel = t("settings.zoom.clearAllZooms");
 	const clearZoomsTitle = Object.values(shortcuts).some((binding) =>
 		bindingsEqual(binding, CLEAR_ALL_ZOOMS_SHORTCUT),
@@ -225,21 +293,7 @@ export function EditorPreviewPanel(props: Props) {
 						{SHOW_ANNOTATION_TOOLBAR && (
 							<AnnotationToolbar
 								disabled={!videoPath || !isPreviewReady || isCropping}
-								onAdd={(type) => {
-									videoPlaybackRef.current?.pause();
-									setIsPlaying(false);
-									const nextTrack = timeline.annotationRegions.reduce(
-										(next, region) =>
-											Math.max(next, (region.trackIndex ?? 0) + 1),
-										0,
-									);
-									timelineRef.current?.addAnnotation(
-										nextTrack,
-										type,
-										videoPlaybackRef.current?.getAnnotationPlacement?.() ??
-											undefined,
-									);
-								}}
+								onAdd={addAnnotationAtPlayhead}
 							/>
 						)}
 						<div
@@ -320,6 +374,8 @@ export function EditorPreviewPanel(props: Props) {
 											annotationCommands.handleAnnotationPositionChange,
 										onAnnotationSizeChange:
 											annotationCommands.handleAnnotationSizeChange,
+										onAnnotationFigureDataChange:
+											annotationCommands.handleAnnotationFigureDataChange,
 									}}
 								/>
 							</div>

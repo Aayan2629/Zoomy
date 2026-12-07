@@ -7,7 +7,7 @@ import { app, ipcMain } from "electron";
 import { USER_DATA_PATH } from "../../appPaths";
 import { isTrustedRenderer } from "../../trustedRenderer";
 import { getAssetRootPath, isAllowedLocalReadPath } from "../project/manager";
-import { normalizePath } from "../utils";
+import { approveUserPath, normalizePath } from "../utils";
 import { registerDesktopWallpaperHandler } from "./desktopWallpaper";
 
 export function registerAssetHandlers() {
@@ -113,6 +113,19 @@ export function registerAssetHandlers() {
 			console.error("Failed to resolve asset base path:", err);
 			return null;
 		}
+	});
+
+	// Zoomy: absolute path of a bundled sound effect (public/sfx), approved for
+	// playback and export like a file the user picked. Names are whitelisted
+	// to plain "name.wav" so nothing outside the sfx folder can be requested.
+	ipcMain.handle("zoomy-get-sound-effect-path", async (event, fileName: string) => {
+		if (!isTrustedRenderer(event)) return null;
+		const name = String(fileName ?? "");
+		if (!/^[a-z0-9-]+\.wav$/.test(name)) return null;
+		const filePath = path.join(getAssetRootPath(), "sfx", name);
+		if (!existsSync(filePath)) return null;
+		approveUserPath(filePath);
+		return filePath;
 	});
 
 	ipcMain.handle("list-asset-directory", async (event, relativeDir: string) => {

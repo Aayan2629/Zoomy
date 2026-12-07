@@ -225,7 +225,10 @@
 		"crop": "Corte",
 		"settings": "Configurações",
 		"appearance": "Aparência",
-		"title": "Ferramentas de edição"
+		"title": "Ferramentas de edição",
+		"popups": "Pop-ups",
+		"arrows": "Setas",
+		"sounds": "Sons"
 	},
 	"captions": {
 		"firstDownload": "No primeiro uso, são baixados {{size}} MB de arquivos de voz e, em seguida, as legendas são geradas.",

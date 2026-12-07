@@ -243,7 +243,10 @@
 		"crop": "Kırpma",
 		"settings": "Ayarlar",
 		"appearance": "Görünüm",
-		"title": "Düzenleyici araçları"
+		"title": "Düzenleyici araçları",
+		"popups": "Açılır kartlar",
+		"arrows": "Oklar",
+		"sounds": "Sesler"
 	},
 	"captions": {
 		"firstDownload": "İlk kullanım {{size}} MB boyutundaki konuşma dosyalarını indirir, ardından altyazılar oluşturur.",

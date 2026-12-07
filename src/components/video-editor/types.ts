@@ -125,6 +125,9 @@ export type EditorEffectSection =
 	| "extensions"
 	| "clip"
 	| "audio"
+	| "popups"
+	| "arrows"
+	| "sounds"
 	| `ext:${string}`;
 
 export type ZoomTransitionEasing = "recordly" | "glide" | "smooth" | "snappy" | "linear";
@@ -461,6 +464,10 @@ export interface FigureData {
 	arrowDirection: ArrowDirection;
 	color: string;
 	strokeWidth: number;
+	/** Zoomy: exact angle in degrees, clockwise, 0 = pointing right. Overrides arrowDirection. */
+	rotation?: number;
+	/** Zoomy: bend the arrow, -1..1 (0 = straight). */
+	curve?: number;
 }
 
 export interface AnnotationPosition {
@@ -483,12 +490,46 @@ export interface AnnotationTextStyle {
 	textDecoration: "none" | "underline";
 	textAlign: "left" | "center" | "right";
 	borderRadius: number;
-	/** Zoomy: draw this text pop-up on a frosted "liquid glass" card. Off when unset. */
+	// ---- Zoomy pop-up design. Every field is optional so old projects load unchanged. ----
+	/** Draw this pop-up on a frosted "liquid glass" card (text only). Off when unset. */
 	glass?: GlassTint;
+	/** Glass backdrop blur at 1920px-wide size (0–60). */
+	glassBlur?: number;
+	/** Glass tint colour (hex). Defaults to white for light, near-black for dark. */
+	glassTintColor?: string;
+	/** How strong the tint is (0–1). */
+	glassOpacity?: number;
+	/** Corner roundness at 1920px-wide size (0–80). */
+	glassRadius?: number;
+	/** Brightness of the glowing rim (0–1). */
+	glassRim?: number;
+	/** Strength of the drop shadow (0–1). */
+	glassShadow?: number;
+	/** How the pop-up comes in and goes out. Glass cards default to "slide", others to "none". */
+	animation?: PopupAnimation;
+	/** Which side it comes in from. "auto" = the side of the screen it sits on. */
+	animationFrom?: PopupAnimationFrom;
+	/** Length of the in-animation in ms (out is ~60% of this). */
+	animationMs?: number;
+	/** Emoji or short symbol shown at the left of a text card. */
+	icon?: string;
+	/**
+	 * "title": first line is a bold title, the other lines a smaller subtitle.
+	 * "apple": macOS/iOS notification — icon tile, title, "now", body.
+	 */
+	cardLayout?: "plain" | "title" | "apple";
+	/** Apple card: colour of the rounded app-icon tile behind the emoji. */
+	iconTileColor?: string;
+	/** Apple card: the small grey label at the top right ("now", "2m ago"...). */
+	timeLabel?: string;
+	/** Stay fixed on the frame while the camera zooms, instead of moving with the video. */
+	pinToFrame?: boolean;
 }
 
 /** Zoomy: tint of a liquid glass pop-up card. */
 export type GlassTint = "light" | "dark";
+export type PopupAnimation = "none" | "slide" | "fade" | "pop" | "scale" | "bounce" | "spring";
+export type PopupAnimationFrom = "auto" | "left" | "right" | "top" | "bottom";
 
 function getDefaultAnnotationFontFamily() {
 	return '"SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif';

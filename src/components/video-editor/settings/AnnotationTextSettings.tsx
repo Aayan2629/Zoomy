@@ -69,48 +69,6 @@ export function AnnotationTextSettings({
 				/>
 			</div>
 
-			{/* Zoomy: liquid glass pop-up card */}
-			<div>
-				<label className="text-sm font-medium text-foreground mb-2 block">
-					{te("liquidGlass", "Liquid glass card")}
-				</label>
-				<ToggleGroup
-					type="single"
-					value={annotation.style.glass ?? "off"}
-					size="sm"
-					className="justify-start w-full"
-				>
-					{(["off", "light", "dark"] as const).map((option) => (
-						<ToggleGroupItem
-							key={option}
-							value={option}
-							className="h-8 flex-1 px-2 text-xs"
-							onClick={() => {
-								if (option === "off") {
-									onStyleChange({ glass: undefined });
-									return;
-								}
-								// Pick a readable text colour if the user hasn't chosen their own.
-								const color = annotation.style.color.toUpperCase();
-								const isDefaultColor = color === "#000000" || color === "#FFFFFF";
-								onStyleChange({
-									glass: option,
-									...(isDefaultColor
-										? { color: option === "dark" ? "#FFFFFF" : "#000000" }
-										: {}),
-								});
-							}}
-						>
-							{option === "off"
-								? te("glassOff", "Off")
-								: option === "light"
-									? te("glassLight", "Light")
-									: te("glassDark", "Dark")}
-						</ToggleGroupItem>
-					))}
-				</ToggleGroup>
-			</div>
-
 			{/* Styling Controls */}
 			<div className="space-y-4">
 				{/* Font Family & Size */}

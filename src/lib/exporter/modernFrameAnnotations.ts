@@ -5,9 +5,9 @@ import {
 	renderAnnotations,
 	renderAnnotationToCanvas,
 } from "./annotationRenderer";
+import { needsFrameComposite } from "./glassCard";
 import type { FrameRenderContext } from "./modernFrameRenderer";
 import type { AnnotationSpriteEntry, ExportCompositeCanvasState } from "./modernFrameTypes";
-import { isGlassAnnotation } from "./glassCard";
 import { configureHighQuality2DContext } from "./modernFrameUtils";
 import { SourceRedactionCanvas } from "./sourceRedaction";
 
@@ -49,11 +49,11 @@ export class FrameAnnotations {
 	}
 
 	hasActiveBlurAnnotations(timeMs: number): boolean {
-		// Zoomy glass pop-ups also sample the scene behind them, so they take the
-		// same per-frame composite path as blur masks.
+		// Zoomy glass/animated/pinned/card pop-ups take the same per-frame
+		// composite path as blur masks (see needsFrameComposite).
 		return (this.context.config.annotationRegions ?? []).some(
 			(annotation) =>
-				(annotation.type === "blur" || isGlassAnnotation(annotation)) &&
+				needsFrameComposite(annotation) &&
 				timeMs >= annotation.startMs &&
 				timeMs <= annotation.endMs,
 		);

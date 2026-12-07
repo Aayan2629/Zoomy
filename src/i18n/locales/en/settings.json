@@ -243,7 +243,10 @@
 		"crop": "Crop",
 		"settings": "Settings",
 		"appearance": "Appearance",
-		"title": "Editor tools"
+		"title": "Editor tools",
+		"popups": "Pop-ups",
+		"arrows": "Arrows",
+		"sounds": "Sounds"
 	},
 	"captions": {
 		"firstDownload": "First use downloads {{size}} MB of speech files, then generates captions.",

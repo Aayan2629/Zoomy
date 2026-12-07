@@ -225,7 +225,10 @@
 		"crop": "자르기",
 		"settings": "설정",
 		"appearance": "모양",
-		"title": "편집 도구"
+		"title": "편집 도구",
+		"popups": "팝업",
+		"arrows": "화살표",
+		"sounds": "효과음"
 	},
 	"captions": {
 		"firstDownload": "처음 사용하면 {{size}} MB의 음성 파일을 다운로드한 후 자막을 생성합니다.",

@@ -1,6 +1,9 @@
 import type { Span } from "dnd-timeline";
 import { type Dispatch, type MutableRefObject, type SetStateAction, useCallback } from "react";
 import { useScopedT } from "@/contexts/I18nContext";
+import { sizeForImage } from "@/lib/customPopups";
+import { takeNextPopupDesign } from "@/lib/popupEvents";
+import { getDefaultPopupPreset } from "@/lib/popupPresets";
 import {
 	type AnnotationRegion,
 	DEFAULT_ANNOTATION_POSITION,
@@ -37,19 +40,48 @@ export function useAnnotationRegionCommands({
 			type: AnnotationRegion["type"] = "text",
 			placement?: Pick<AnnotationRegion, "position" | "size">,
 		) => {
+			// Zoomy: a design picked in the Pop-ups tab wins over the default design.
+			const oneOff = takeNextPopupDesign();
+			const design = type === "text" ? (oneOff?.preset ?? getDefaultPopupPreset()) : null;
 			const id = `annotation-${nextAnnotationIdRef.current++}`;
 			const newRegion: AnnotationRegion = {
 				id,
 				startMs: Math.round(span.start),
 				endMs: Math.round(span.end),
 				type,
-				content: type === "text" ? te("enterText", "Enter text...") : "",
+				// Zoomy: card designs start with a sample title + message so the layout shows.
+				content:
+					type !== "text"
+						? ""
+						: design?.style.cardLayout === "apple" ||
+								design?.style.cardLayout === "title"
+							? `${te("popupSampleTitle", "New message")}\n${te("popupSampleBody", "Double-click to type your text")}`
+							: te("enterText", "Enter text..."),
 				position: { ...(placement?.position ?? DEFAULT_ANNOTATION_POSITION) },
-				size: { ...(placement?.size ?? DEFAULT_ANNOTATION_SIZE) },
-				style: { ...DEFAULT_ANNOTATION_STYLE },
+				// Zoomy: the default design may also say how big the card should be.
+				size: {
+					...((type === "image" && oneOff?.image
+						? sizeForImage(oneOff.image.width, oneOff.image.height)
+						: undefined) ??
+						design?.size ??
+						placement?.size ??
+						DEFAULT_ANNOTATION_SIZE),
+				},
+				// Zoomy: new text pop-ups start with the user's default design, if they set one.
+				style: {
+					...DEFAULT_ANNOTATION_STYLE,
+					...(design?.style ?? {}),
+					...(oneOff?.style ?? {}),
+				},
+				// Zoomy: an uploaded picture becomes an image pop-up straight away.
+				...(type === "image" && oneOff?.image
+					? { content: oneOff.image.dataUrl, imageContent: oneOff.image.dataUrl }
+					: {}),
 				zIndex: nextAnnotationZIndexRef.current++,
 				trackIndex,
-				...(type === "figure" ? { figureData: { ...DEFAULT_FIGURE_DATA } } : {}),
+				...(type === "figure"
+					? { figureData: { ...DEFAULT_FIGURE_DATA, ...(oneOff?.figure ?? {}) } }
+					: {}),
 				...(type === "blur" ? { blurIntensity: 20 } : {}),
 			};
 			setAnnotationRegions((current) => [...current, newRegion]);

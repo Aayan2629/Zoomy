@@ -525,15 +525,3 @@
 	padding-inline: 0;
 	scrollbar-gutter: auto !important;
 }
-
-/* Zoomy: liquid glass pop-ups slide in from the side and settle. */
-@keyframes zoomy-glass-in {
-	from {
-		opacity: 0;
-		transform: translateX(var(--zoomy-glass-from, 18%)) scale(0.96);
-	}
-	to {
-		opacity: 1;
-		transform: translateX(0) scale(1);
-	}
-}

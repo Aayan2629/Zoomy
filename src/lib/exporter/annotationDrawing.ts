@@ -1,7 +1,12 @@
 /// <reference lib="es2022.intl" />
 
-import { type AnnotationRegion, type ArrowDirection } from "@/components/video-editor/types";
+import {
+	type AnnotationRegion,
+	type ArrowDirection,
+	type FigureData,
+} from "@/components/video-editor/types";
 import { drawSquircleOnCanvas, SQUIRCLE_RADIUS_SCALE } from "@/lib/geometry/squircle";
+import { isCustomArrow, traceArrowOnCanvas } from "./arrowGeometry";
 
 const ARROW_PATHS: Record<ArrowDirection, string[]> = {
 	up: ["M 50 20 L 50 80", "M 50 20 L 35 35", "M 50 20 L 65 35"],
@@ -48,9 +53,12 @@ export function renderArrow(
 	width: number,
 	height: number,
 	_scaleFactor: number,
+	/** Zoomy: when it has an angle or curve, draw the custom arrow instead. */
+	figure?: FigureData,
 ) {
+	const custom = isCustomArrow(figure);
 	const paths = ARROW_PATHS[direction];
-	if (!paths) return;
+	if (!paths && !custom) return;
 
 	ctx.save();
 	ctx.translate(x, y);
@@ -77,6 +85,13 @@ export function renderArrow(
 	ctx.lineJoin = "round";
 
 	ctx.beginPath();
+
+	if (custom) {
+		traceArrowOnCanvas(ctx, figure, (p) => ({ x: p.x * scale, y: p.y * scale }));
+		ctx.stroke();
+		ctx.restore();
+		return;
+	}
 
 	for (const pathString of paths) {
 		const commands = parseSvgPath(pathString, scale, scale);

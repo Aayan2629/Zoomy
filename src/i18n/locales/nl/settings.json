@@ -225,7 +225,10 @@
 		"crop": "Bijsnijden",
 		"settings": "Instellingen",
 		"appearance": "Weergave",
-		"title": "Bewerkingsgereedschap"
+		"title": "Bewerkingsgereedschap",
+		"popups": "Pop-ups",
+		"arrows": "Pijlen",
+		"sounds": "Geluiden"
 	},
 	"captions": {
 		"firstDownload": "Bij het eerste gebruik wordt {{size}} MB aan spraakbestanden gedownload en daarna worden ondertitels gegenereerd.",

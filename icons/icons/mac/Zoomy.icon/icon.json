@@ -1,13 +1,13 @@
 {
 	"fill": {
-		"solid": "srgb:0.01569,0.52157,0.96863,1.00000"
+		"solid": "srgb:0.07843,0.09020,0.20392,1.00000"
 	},
 	"groups": [
 		{
 			"layers": [
 				{
-					"image-name": "RecordlyMark.svg",
-					"name": "Recordly mark"
+					"image-name": "ZoomyMark.svg",
+					"name": "Zoomy mark"
 				}
 			],
 			"shadow": {
@@ -22,6 +22,8 @@
 		}
 	],
 	"supported-platforms": {
-		"squares": ["macOS"]
+		"squares": [
+			"macOS"
+		]
 	}
 }

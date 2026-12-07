@@ -44,12 +44,72 @@ type Props = {
 
 const EXPANDABLE_TRACK_THRESHOLD = 3;
 
+/** Zoomy timeline resizing limits (px) and where the chosen height is saved. */
+const MIN_TIMELINE_HEIGHT = 140;
+const MIN_PREVIEW_HEIGHT = 220;
+const TIMELINE_HEIGHT_KEY = "zoomy.timelineHeight.v1";
+
 export function EditorTimelinePanel(props: Props) {
 	const t = useScopedT("editor");
 	const [expandRequested, setExpandRequested] = useState(false);
 	const [trackCount, setTrackCount] = useState(0);
 	const canExpand = trackCount > EXPANDABLE_TRACK_THRESHOLD;
 	const expanded = canExpand && expandRequested;
+
+	// Zoomy: drag the bar on top of the timeline up/down to resize it.
+	// The height is remembered on this computer; double-click the bar to reset.
+	const [customHeight, setCustomHeight] = useState<number | null>(() => {
+		try {
+			const saved = Number(globalThis.localStorage?.getItem(TIMELINE_HEIGHT_KEY));
+			return Number.isFinite(saved) && saved > 0 ? saved : null;
+		} catch {
+			return null;
+		}
+	});
+	const [resizing, setResizing] = useState(false);
+	const saveHeight = (height: number | null) => {
+		setCustomHeight(height);
+		try {
+			if (height === null) globalThis.localStorage?.removeItem(TIMELINE_HEIGHT_KEY);
+			else globalThis.localStorage?.setItem(TIMELINE_HEIGHT_KEY, String(Math.round(height)));
+		} catch {
+			// Not remembered, but still applies now.
+		}
+	};
+	const startResize = (event: React.PointerEvent<HTMLDivElement>) => {
+		const panel = props.panelRef?.current;
+		const container = panel?.parentElement;
+		if (!panel || !container) return;
+		event.preventDefault();
+		const handle = event.currentTarget;
+		handle.setPointerCapture(event.pointerId);
+		const startY = event.clientY;
+		const startHeight = panel.getBoundingClientRect().height;
+		// Always leave room for the video preview above.
+		const maxHeight = Math.max(
+			MIN_TIMELINE_HEIGHT,
+			container.clientHeight - MIN_PREVIEW_HEIGHT,
+		);
+		let latest = startHeight;
+		setResizing(true);
+		const onMove = (move: PointerEvent) => {
+			latest = Math.min(
+				maxHeight,
+				Math.max(MIN_TIMELINE_HEIGHT, startHeight + (startY - move.clientY)),
+			);
+			setCustomHeight(latest);
+		};
+		const onUp = () => {
+			handle.removeEventListener("pointermove", onMove);
+			handle.removeEventListener("pointerup", onUp);
+			handle.removeEventListener("pointercancel", onUp);
+			setResizing(false);
+			saveHeight(latest);
+		};
+		handle.addEventListener("pointermove", onMove);
+		handle.addEventListener("pointerup", onUp);
+		handle.addEventListener("pointercancel", onUp);
+	};
 	const toggleLabel = expanded
 		? t("timeline.collapse", "Collapse Timeline")
 		: t("timeline.expand", "Expand Timeline");
@@ -78,13 +138,31 @@ export function EditorTimelinePanel(props: Props) {
 			tabIndex={-1}
 			data-timeline-panel
 			data-expanded={expanded || undefined}
-			className="relative outline-none flex flex-shrink-0 flex-col bg-transparent px-4 pb-4 transition-[height,max-height] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
-			style={{
-				height: expanded ? "48%" : "calc(22% + 8px)",
-				minHeight: 188,
-				maxHeight: expanded ? "100%" : 288,
-			}}
+			className={`relative outline-none flex flex-shrink-0 flex-col bg-transparent px-4 pb-4 motion-reduce:transition-none ${resizing ? "" : "transition-[height,max-height] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"}`}
+			style={
+				customHeight !== null
+					? { height: customHeight, minHeight: MIN_TIMELINE_HEIGHT, maxHeight: "none" }
+					: {
+							height: expanded ? "48%" : "calc(22% + 8px)",
+							minHeight: 188,
+							maxHeight: expanded ? "100%" : 288,
+						}
+			}
 		>
+			{/* Zoomy resize bar */}
+			<div
+				role="separator"
+				aria-orientation="horizontal"
+				aria-label={t("timeline.resize", "Drag to resize the timeline")}
+				title={t("timeline.resize", "Drag to resize the timeline")}
+				onPointerDown={startResize}
+				onDoubleClick={() => saveHeight(null)}
+				className="group absolute inset-x-0 -top-1.5 z-30 flex h-3 cursor-row-resize items-center justify-center"
+			>
+				<div
+					className={`h-1 w-12 rounded-full transition-colors ${resizing ? "bg-[#2563EB]" : "bg-foreground/15 group-hover:bg-foreground/40"}`}
+				/>
+			</div>
 			{canExpand ? (
 				<Button
 					type="button"
@@ -94,7 +172,10 @@ export function EditorTimelinePanel(props: Props) {
 					title={toggleLabel}
 					aria-label={toggleLabel}
 					aria-expanded={expanded}
-					onClick={() => setExpandRequested(!expanded)}
+					onClick={() => {
+						saveHeight(null); // the expand button goes back to the preset sizes
+						setExpandRequested(!expanded);
+					}}
 				>
 					<CaretUpIcon
 						className={`size-3 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${expanded ? "rotate-180" : ""}`}

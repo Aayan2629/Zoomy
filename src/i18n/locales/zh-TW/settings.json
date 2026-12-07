@@ -225,7 +225,10 @@
 		"crop": "裁切",
 		"settings": "設定",
 		"appearance": "外觀",
-		"title": "編輯工具"
+		"title": "編輯工具",
+		"popups": "彈窗",
+		"arrows": "箭頭",
+		"sounds": "音效"
 	},
 	"captions": {
 		"firstDownload": "首次使用會下載 {{size}} MB 的語音檔案，然後自動產生字幕。",

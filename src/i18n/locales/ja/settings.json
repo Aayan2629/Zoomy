@@ -243,7 +243,10 @@
 		"crop": "切り抜き",
 		"settings": "設定",
 		"appearance": "外観",
-		"title": "編集ツール"
+		"title": "編集ツール",
+		"popups": "ポップアップ",
+		"arrows": "矢印",
+		"sounds": "効果音"
 	},
 	"captions": {
 		"firstDownload": "初回は音声認識モデル {{size}} MB をダウンロードしてから字幕を生成します。",

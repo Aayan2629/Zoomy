@@ -1,4 +1,5 @@
-import type { ArrowDirection } from "./types";
+import { getArrowSvgPath } from "@/lib/exporter/arrowGeometry";
+import type { ArrowDirection, FigureData } from "./types";
 
 interface ArrowSvgProps {
 	color: string;
@@ -199,4 +200,31 @@ export function getArrowComponent(direction: ArrowDirection) {
 		case "down-left":
 			return ArrowDownLeft;
 	}
+}
+
+/** Zoomy: an arrow at any angle and curve (see lib/exporter/arrowGeometry.ts). */
+export function CustomArrow({
+	figure,
+	color,
+	strokeWidth,
+	className,
+}: ArrowSvgProps & { figure: FigureData }) {
+	return (
+		<svg viewBox="0 0 100 100" className={className} style={{ width: "100%", height: "100%" }}>
+			<defs>
+				<filter id="arrow-shadow">
+					<feDropShadow dx="0" dy="2" stdDeviation="4" floodOpacity="0.3" />
+				</filter>
+			</defs>
+			<path
+				d={getArrowSvgPath(figure)}
+				stroke={color}
+				strokeWidth={strokeWidth}
+				strokeLinecap="round"
+				strokeLinejoin="round"
+				fill="none"
+				filter="url(#arrow-shadow)"
+			/>
+		</svg>
+	);
 }

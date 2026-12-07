@@ -225,7 +225,10 @@
 		"crop": "Ritaglio",
 		"settings": "Impostazioni",
 		"appearance": "Aspetto",
-		"title": "Strumenti di modifica"
+		"title": "Strumenti di modifica",
+		"popups": "Pop-up",
+		"arrows": "Frecce",
+		"sounds": "Suoni"
 	},
 	"captions": {
 		"firstDownload": "Al primo utilizzo vengono scaricati {{size}} MB di file vocali, poi vengono generati i sottotitoli.",

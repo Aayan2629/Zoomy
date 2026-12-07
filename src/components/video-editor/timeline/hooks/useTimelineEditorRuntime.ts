@@ -66,7 +66,12 @@ interface UseTimelineEditorRuntimeParams {
 	speedRegions: SpeedRegion[];
 	onSpeedSpanChange?: (id: string, span: Span) => void;
 	audioRegions: AudioRegion[];
-	onAudioAdded?: (span: Span, audioPath: string, trackIndex?: number) => void;
+	onAudioAdded?: (
+		span: Span,
+		audioPath: string,
+		trackIndex?: number,
+		options?: { select?: boolean },
+	) => void;
 	onAudioSpanChange?: (id: string, span: Span, trackIndex?: number) => void;
 	onAudioDelete?: (id: string) => void;
 	selectedAudioId?: string | null;
@@ -279,7 +284,7 @@ export function useTimelineEditorRuntime({
 	const handleTrimStart = useCallback(() => trimClipToPlayhead("start"), [trimClipToPlayhead]);
 	const handleTrimEnd = useCallback(() => trimClipToPlayhead("end"), [trimClipToPlayhead]);
 
-	const { handleAddAudio } = useTimelineAudioActions({
+	const { handleAddAudio, handleAddAudioFile } = useTimelineAudioActions({
 		timeline: { videoDuration, totalMs, currentTimeMs },
 		regions: { audio: audioRegions },
 		onAudioAdded,
@@ -354,6 +359,7 @@ export function useTimelineEditorRuntime({
 			trimEnd: handleTrimEnd,
 			addAnnotation: handleAddAnnotation,
 			addAudio: handleAddAudio,
+			addAudioFile: handleAddAudioFile,
 			setTimelineZoomPosition,
 			keyframes,
 		}),
@@ -361,6 +367,7 @@ export function useTimelineEditorRuntime({
 			clearAllZooms,
 			handleAddAnnotation,
 			handleAddAudio,
+			handleAddAudioFile,
 			handleAddZoom,
 			handleSuggestZooms,
 			handleSplitClip,

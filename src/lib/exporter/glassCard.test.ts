@@ -46,3 +46,77 @@ describe("liquid glass pop-ups", () => {
 		expect(getGlassAnimation(card(10), 4900).alpha).toBeGreaterThan(0);
 	});
 });
+
+describe("pop-up design", () => {
+	it("resolves glass settings with sensible defaults and custom tints", async () => {
+		const { resolveGlass } = await import("./glassCard");
+		expect(resolveGlass({ ...DEFAULT_ANNOTATION_STYLE })).toBeNull();
+		const light = resolveGlass({ ...DEFAULT_ANNOTATION_STYLE, glass: "light" });
+		expect(light?.blurPx).toBe(26);
+		expect(light?.top).toMatch(/^rgba\(255,255,255,/);
+		const pink = resolveGlass({
+			...DEFAULT_ANNOTATION_STYLE,
+			glass: "light",
+			glassTintColor: "#ff00aa",
+			glassBlur: 999,
+			glassOpacity: 2,
+		});
+		expect(pink?.top).toMatch(/^rgba\(255,0,170,/);
+		expect(pink?.blurPx).toBe(80); // clamped
+	});
+
+	it("only redraws per frame the pop-ups that need it", async () => {
+		const { needsFrameComposite } = await import("./glassCard");
+		const plain = card(10, undefined);
+		plain.style = { ...DEFAULT_ANNOTATION_STYLE };
+		expect(needsFrameComposite(plain)).toBe(false);
+		expect(needsFrameComposite(card(10))).toBe(true);
+		expect(
+			needsFrameComposite({ ...plain, style: { ...plain.style, animation: "fade" } }),
+		).toBe(true);
+		expect(needsFrameComposite({ ...plain, style: { ...plain.style, pinToFrame: true } })).toBe(
+			true,
+		);
+		expect(needsFrameComposite({ ...plain, style: { ...plain.style, icon: "🔔" } })).toBe(true);
+	});
+
+	it.each([
+		"slide",
+		"fade",
+		"pop",
+		"scale",
+		"bounce",
+		"spring",
+	] as const)("%s animation starts hidden and settles fully visible", async (animation) => {
+		const { getPopupAnimation } = await import("./glassCard");
+		const a = card(70);
+		a.style = { ...a.style, animation };
+		expect(getPopupAnimation(a, 1000).alpha).toBe(0);
+		const settled = getPopupAnimation(a, 3000);
+		expect(settled.alpha).toBe(1);
+		expect(settled.scale).toBeCloseTo(1);
+		expect(settled.offsetX).toBeCloseTo(0);
+		expect(settled.offsetY).toBeCloseTo(0);
+		expect(getPopupAnimation(a, 5000).alpha).toBe(0);
+	});
+
+	it("respects an explicit direction", async () => {
+		const { getPopupAnimation } = await import("./glassCard");
+		const a = card(70);
+		a.style = { ...a.style, animation: "slide", animationFrom: "top" };
+		const start = getPopupAnimation(a, 1050);
+		expect(start.offsetY).toBeLessThan(0);
+		expect(start.offsetX).toBe(0);
+	});
+});
+
+describe("apple spring", () => {
+	it("drops in from the top by default", async () => {
+		const { getPopupAnimation } = await import("./glassCard");
+		const a = card(70);
+		a.style = { ...a.style, animation: "spring" };
+		const early = getPopupAnimation(a, 1060);
+		expect(early.offsetY).toBeLessThan(0);
+		expect(early.offsetX).toBe(0);
+	});
+});

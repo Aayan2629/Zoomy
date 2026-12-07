@@ -243,7 +243,10 @@
 		"crop": "Cắt",
 		"settings": "Cài đặt",
 		"appearance": "Giao diện",
-		"title": "Công cụ chỉnh sửa"
+		"title": "Công cụ chỉnh sửa",
+		"popups": "Pop-up",
+		"arrows": "Mũi tên",
+		"sounds": "Âm thanh"
 	},
 	"captions": {
 		"firstDownload": "Lần đầu, ứng dụng tải {{size}} MB dữ liệu nhận dạng giọng nói rồi tạo phụ đề.",

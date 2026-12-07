@@ -1,81 +1,266 @@
 /**
- * Zoomy "liquid glass" pop-up cards.
+ * Zoomy pop-up design: liquid glass cards, in/out animations and "pinned" pop-ups.
  *
- * A glass card is a text pop-up drawn on a frosted panel: whatever is behind
- * it gets blurred, then a soft tint, a bright rim and a drop shadow go on top.
- * Cards also slide in from the side and fade out, so they feel like pop-ups.
+ * Everything here is shared by the exporter (canvas drawing) and the editor
+ * preview (CSS), so what you see while editing is what ends up in the video.
  *
- * This file is used by the exporter (canvas). The editor preview mirrors the
- * same look with CSS in AnnotationOverlay.tsx, using the constants below.
+ * Quick map:
+ *  - resolveGlass()        style fields  -> concrete colours/sizes for a glass card
+ *  - drawGlassPanel()      draws a glass card on a canvas (export)
+ *  - getGlassPreviewStyle()same card as CSS (preview)
+ *  - getPopupAnimation()   where a pop-up is in its in/out animation at a time
+ *  - needsFrameComposite() which pop-ups the exporter must redraw every frame
  */
-import type { AnnotationRegion, GlassTint } from "@/components/video-editor/types";
+import type {
+	AnnotationRegion,
+	AnnotationTextStyle,
+	GlassTint,
+	PopupAnimation,
+} from "@/components/video-editor/types";
 import { drawSquircleOnCanvas, SQUIRCLE_RADIUS_SCALE } from "@/lib/geometry/squircle";
 
-/** How long the slide-in and fade-out take (ms). */
+// ---------------------------------------------------------------- defaults
+
+/** Default in-animation length (ms). Out is shorter so cards leave crisply. */
 export const GLASS_ENTER_MS = 420;
 export const GLASS_EXIT_MS = 260;
-/** How far (as a fraction of card width) the card travels while sliding in. */
+/** How far (fraction of card width/height) a "slide" travels. */
 export const GLASS_SLIDE_DISTANCE = 0.18;
-/** Backdrop blur strength at 1920px-wide recording size. */
+/** Default backdrop blur at 1920px-wide recording size. */
 export const GLASS_BLUR_PX = 26;
-/** Minimum corner radius at 1920px-wide recording size. */
+/** Default corner radius at 1920px-wide recording size. */
 export const GLASS_MIN_RADIUS = 22;
 
-/** Colours for each tint. Preview CSS reads these too, so both stay in sync. */
-export const GLASS_TINTS: Record<
-	GlassTint,
-	{ top: string; bottom: string; rimTop: string; rimBottom: string; shadow: string }
-> = {
-	light: {
-		top: "rgba(255,255,255,0.34)",
-		bottom: "rgba(255,255,255,0.14)",
-		rimTop: "rgba(255,255,255,0.85)",
-		rimBottom: "rgba(255,255,255,0.18)",
-		shadow: "rgba(0,0,0,0.22)",
-	},
-	dark: {
-		top: "rgba(30,30,36,0.42)",
-		bottom: "rgba(10,10,14,0.58)",
-		rimTop: "rgba(255,255,255,0.45)",
-		rimBottom: "rgba(255,255,255,0.08)",
-		shadow: "rgba(0,0,0,0.35)",
-	},
+const GLASS_DEFAULTS: Record<GlassTint, { tint: string; opacity: number }> = {
+	light: { tint: "#FFFFFF", opacity: 0.3 },
+	dark: { tint: "#141418", opacity: 0.5 },
 };
+
+// ---------------------------------------------------------------- glass look
+
+export interface ResolvedGlass {
+	blurPx: number; // at 1920px-wide size; multiply by the scale factor
+	radius: number; // at 1920px-wide size
+	top: string; // tint colour at the top of the card
+	bottom: string; // tint colour at the bottom
+	rimTop: string;
+	rimBottom: string;
+	/** Rim brightness at the bottom-right corner (second specular highlight). */
+	rimCorner: string;
+	/** Thin dark outline so light cards still read on white backgrounds. */
+	hairline: string;
+	shadow: string;
+	shadowStrength: number; // 0..1, scales blur/offset of the shadow
+}
+
+function clamp(value: number, min: number, max: number) {
+	return Math.max(min, Math.min(max, value));
+}
+
+/** "#RRGGBB" / "#RGB" -> [r, g, b]. Falls back to white on anything odd. */
+export function hexToRgb(hex: string | undefined): [number, number, number] {
+	const raw = (hex ?? "").trim().replace(/^#/, "");
+	const full =
+		raw.length === 3
+			? raw
+					.split("")
+					.map((c) => c + c)
+					.join("")
+			: raw.slice(0, 6);
+	if (!/^[0-9a-fA-F]{6}$/.test(full)) return [255, 255, 255];
+	return [
+		Number.parseInt(full.slice(0, 2), 16),
+		Number.parseInt(full.slice(2, 4), 16),
+		Number.parseInt(full.slice(4, 6), 16),
+	];
+}
+
+const rgba = ([r, g, b]: [number, number, number], a: number) =>
+	`rgba(${r},${g},${b},${clamp(a, 0, 1).toFixed(3)})`;
+
+/** Turn the (optional) style fields into concrete numbers and colours. */
+export function resolveGlass(style: AnnotationTextStyle): ResolvedGlass | null {
+	if (!style.glass) return null;
+	const base = GLASS_DEFAULTS[style.glass] ?? GLASS_DEFAULTS.light;
+	const rgb = hexToRgb(style.glassTintColor ?? base.tint);
+	const opacity = clamp(style.glassOpacity ?? base.opacity, 0, 1);
+	// Light tints look like real glass when brighter at the top;
+	// dark tints look better slightly heavier at the bottom.
+	const isLight = (rgb[0] * 299 + rgb[1] * 587 + rgb[2] * 114) / 1000 > 140;
+	const rim = clamp(style.glassRim ?? 0.8, 0, 1);
+	const shadow = clamp(style.glassShadow ?? 0.6, 0, 1);
+	return {
+		blurPx: clamp(style.glassBlur ?? GLASS_BLUR_PX, 0, 80),
+		radius: clamp(style.glassRadius ?? Math.max(GLASS_MIN_RADIUS, style.borderRadius), 0, 200),
+		// Apple's materials are an even frost, only slightly lighter at the top.
+		top: rgba(rgb, isLight ? opacity * 1.08 : opacity * 0.94),
+		bottom: rgba(rgb, isLight ? opacity * 0.9 : opacity * 1.06),
+		rimTop: `rgba(255,255,255,${(rim * (isLight ? 0.9 : 0.5)).toFixed(3)})`,
+		rimBottom: `rgba(255,255,255,${(rim * (isLight ? 0.35 : 0.14)).toFixed(3)})`,
+		rimCorner: `rgba(255,255,255,${(rim * (isLight ? 0.5 : 0.28)).toFixed(3)})`,
+		hairline: isLight ? "rgba(0,0,0,0.08)" : "rgba(0,0,0,0.35)",
+		shadow: `rgba(0,0,0,${(shadow * (isLight ? 0.24 : 0.45)).toFixed(3)})`,
+		shadowStrength: shadow,
+	};
+}
 
 export function isGlassAnnotation(annotation: AnnotationRegion): boolean {
 	return annotation.type === "text" && !!annotation.style?.glass;
 }
 
-/** Smooth "ease out back"-ish curve: fast start, gentle settle. */
-function easeOutCubic(t: number) {
-	return 1 - (1 - t) ** 3;
+/** Text pop-ups that use the icon / title+subtitle card layout. */
+export function isRichCard(annotation: AnnotationRegion): boolean {
+	return (
+		annotation.type === "text" &&
+		(!!annotation.style?.icon?.trim() ||
+			annotation.style?.cardLayout === "title" ||
+			annotation.style?.cardLayout === "apple")
+	);
+}
+
+// ---------------------------------------------------------------- animation
+
+/** The animation actually used: glass cards slide by default, others don't move. */
+export function getEffectiveAnimation(annotation: AnnotationRegion): PopupAnimation {
+	if (annotation.type === "blur") return "none";
+	return annotation.style?.animation ?? (isGlassAnnotation(annotation) ? "slide" : "none");
+}
+
+const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
+/** Overshoots past 1 then settles, for "pop" and "bounce". */
+const easeOutBack = (t: number, s = 1.70158) => 1 + (s + 1) * (t - 1) ** 3 + s * (t - 1) ** 2;
+
+export interface PopupAnimationState {
+	/** 0..1 opacity multiplier. */
+	alpha: number;
+	/** Offset as a fraction of the card's width (x) and height (y). */
+	offsetX: number;
+	offsetY: number;
+	/** Scale around the card's centre. */
+	scale: number;
+}
+
+export const STILL: PopupAnimationState = { alpha: 1, offsetX: 0, offsetY: 0, scale: 1 };
+
+/**
+ * Where a pop-up is in its in/out animation at `timeMs`.
+ * Short pop-ups get shorter animations so in and out never overlap.
+ */
+export function getPopupAnimation(
+	annotation: AnnotationRegion,
+	timeMs: number,
+): PopupAnimationState {
+	const kind = getEffectiveAnimation(annotation);
+	if (kind === "none") return STILL;
+
+	const duration = Math.max(1, annotation.endMs - annotation.startMs);
+	const wanted = clamp(annotation.style?.animationMs ?? GLASS_ENTER_MS, 80, 3000);
+	const enterMs = Math.min(wanted, duration * 0.4);
+	const exitMs = Math.min(wanted * (GLASS_EXIT_MS / GLASS_ENTER_MS), duration * 0.3);
+	const tIn = clamp((timeMs - annotation.startMs) / Math.max(1, enterMs), 0, 1);
+	const tOut = clamp((annotation.endMs - timeMs) / Math.max(1, exitMs), 0, 1);
+	const fadeOut = easeOutCubic(tOut);
+
+	// Direction: explicit side, or "auto" = the side of the frame the card sits on.
+	let from = annotation.style?.animationFrom ?? "auto";
+	// Apple notifications drop in from the top unless told otherwise.
+	if (from === "auto" && kind === "spring") from = "top";
+	if (from === "auto") {
+		from = annotation.position.x + annotation.size.width / 2 >= 50 ? "right" : "left";
+	}
+	const dirX = from === "left" ? -1 : from === "right" ? 1 : 0;
+	const dirY = from === "top" ? -1 : from === "bottom" ? 1 : 0;
+
+	switch (kind) {
+		case "spring": {
+			// Apple-style notification: springs in from its edge with a tiny
+			// overshoot, then slides back out the same way while fading.
+			const e = easeOutBack(tIn, 1.25);
+			const travel = (1 - e) * 1.1 + (1 - fadeOut) * 0.6;
+			const dy = dirX === 0 ? dirY || -1 : 0;
+			return {
+				alpha: Math.min(clamp(tIn * 2.5, 0, 1), fadeOut),
+				offsetX: travel * dirX,
+				offsetY: travel * dy,
+				scale: 0.97 + 0.03 * Math.min(1, e),
+			};
+		}
+		case "fade":
+			return { ...STILL, alpha: Math.min(easeOutCubic(tIn), fadeOut) };
+		case "scale": {
+			const e = easeOutCubic(tIn);
+			return { ...STILL, alpha: Math.min(e, fadeOut), scale: 0.85 + 0.15 * e };
+		}
+		case "pop": {
+			const e = easeOutBack(tIn, 2.2);
+			return {
+				...STILL,
+				alpha: Math.min(clamp(tIn * 3, 0, 1), fadeOut),
+				scale: Math.max(0, 0.6 + 0.4 * e) * (0.9 + 0.1 * fadeOut),
+			};
+		}
+		case "bounce": {
+			// Drops in from its side and overshoots a little, like it landed.
+			const e = easeOutBack(tIn, 2.6);
+			const travel = (1 - e) * 0.35;
+			return {
+				alpha: Math.min(clamp(tIn * 2.5, 0, 1), fadeOut),
+				offsetX: travel * dirX,
+				offsetY: travel * (dirX === 0 ? dirY || -1 : 0),
+				scale: 1,
+			};
+		}
+		default: {
+			// "slide"
+			const e = easeOutCubic(tIn);
+			const travel = (1 - e) * GLASS_SLIDE_DISTANCE;
+			return {
+				alpha: Math.min(e, fadeOut),
+				offsetX: travel * dirX,
+				offsetY: travel * dirY,
+				scale: 0.96 + 0.04 * e,
+			};
+		}
+	}
+}
+
+/** Kept for older call sites/tests: the animation of a glass card. */
+export function getGlassAnimation(annotation: AnnotationRegion, timeMs: number) {
+	const state = getPopupAnimation(annotation, timeMs);
+	return { alpha: state.alpha, offsetFraction: state.offsetX, scale: state.scale };
+}
+
+/** Apply an animation state to a box (keeps it centred while scaling). */
+export function applyAnimationToRect(
+	rect: { x: number; y: number; width: number; height: number },
+	state: PopupAnimationState,
+) {
+	const width = rect.width * state.scale;
+	const height = rect.height * state.scale;
+	return {
+		x: rect.x + (rect.width - width) / 2 + state.offsetX * rect.width,
+		y: rect.y + (rect.height - height) / 2 + state.offsetY * rect.height,
+		width,
+		height,
+	};
 }
 
 /**
- * Where we are in the pop-up animation at `timeMs`.
- * alpha: 0..1 opacity. offset: -1..0, multiply by width * GLASS_SLIDE_DISTANCE.
- * The card slides in from the side it sits on (left half → from left, right half → from right).
+ * The fast export path pre-renders plain pop-ups once as sprites. Anything that
+ * samples the scene (glass, blur), moves (animations), ignores the camera
+ * (pinned) or uses the card layout is redrawn on every frame instead.
  */
-export function getGlassAnimation(annotation: AnnotationRegion, timeMs: number) {
-	const duration = Math.max(1, annotation.endMs - annotation.startMs);
-	// Short pop-ups get shorter animations so they never overlap.
-	const enterMs = Math.min(GLASS_ENTER_MS, duration * 0.4);
-	const exitMs = Math.min(GLASS_EXIT_MS, duration * 0.3);
-	const intoCard = timeMs - annotation.startMs;
-	const untilEnd = annotation.endMs - timeMs;
-
-	const enter = easeOutCubic(Math.max(0, Math.min(1, intoCard / Math.max(1, enterMs))));
-	const exit = Math.max(0, Math.min(1, untilEnd / Math.max(1, exitMs)));
-
-	const centerX = annotation.position.x + annotation.size.width / 2;
-	const direction = centerX >= 50 ? 1 : -1; // 1 = comes in from the right
-
-	return {
-		alpha: Math.min(enter, exit),
-		offsetFraction: (1 - enter) * GLASS_SLIDE_DISTANCE * direction,
-		scale: 0.96 + 0.04 * enter,
-	};
+export function needsFrameComposite(annotation: AnnotationRegion): boolean {
+	return (
+		annotation.type === "blur" ||
+		isGlassAnnotation(annotation) ||
+		isRichCard(annotation) ||
+		getEffectiveAnimation(annotation) !== "none" ||
+		!!annotation.style?.pinToFrame
+	);
 }
+
+// ---------------------------------------------------------------- drawing
 
 let glassBuffer: HTMLCanvasElement | null = null;
 function getGlassBuffer(): HTMLCanvasElement | null {
@@ -85,41 +270,37 @@ function getGlassBuffer(): HTMLCanvasElement | null {
 }
 
 /**
- * Draw the frosted panel itself (not the text) into a box on `ctx`.
- * Must be called after the scene behind it has been drawn, because it
- * samples those pixels to blur them.
+ * Draw the frosted panel (not the text) into a box on `ctx`.
+ * Call it after the scene behind it is drawn: it blurs those pixels.
  */
 export function drawGlassPanel(
 	ctx: CanvasRenderingContext2D,
-	tint: GlassTint,
+	glass: ResolvedGlass,
 	x: number,
 	y: number,
 	width: number,
 	height: number,
 	scaleFactor: number,
-	radiusHint: number,
 ) {
 	if (width <= 1 || height <= 1) return;
-	const colors = GLASS_TINTS[tint] ?? GLASS_TINTS.light;
-	const blurPx = GLASS_BLUR_PX * scaleFactor;
-	const radius = Math.max(GLASS_MIN_RADIUS, radiusHint) * scaleFactor;
+	const blurPx = glass.blurPx * scaleFactor;
+	const radius = Math.min(glass.radius * scaleFactor, width / 2, height / 2);
 	const rect = { x, y, width, height, radius: radius * SQUIRCLE_RADIUS_SCALE };
 
-	// 1) Grab what is behind the card BEFORE drawing the shadow on top of it.
+	// 1) Copy what is behind the card BEFORE the shadow lands on it.
 	const pad = Math.ceil(blurPx * 2);
 	const canvas = ctx.canvas;
 	const sx = Math.max(0, Math.floor(x - pad));
 	const sy = Math.max(0, Math.floor(y - pad));
 	const sw = Math.min(canvas.width, Math.ceil(x + width + pad)) - sx;
 	const sh = Math.min(canvas.height, Math.ceil(y + height + pad)) - sy;
-	const buffer = getGlassBuffer();
+	const buffer = blurPx > 0 ? getGlassBuffer() : null;
 	let haveBackdrop = false;
 	if (buffer && sw > 0 && sh > 0) {
 		buffer.width = sw;
 		buffer.height = sh;
 		const bctx = buffer.getContext("2d");
 		if (bctx) {
-			// getImageData-free copy; ignores the current transform on purpose.
 			bctx.drawImage(canvas, sx, sy, sw, sh, 0, 0, sw, sh);
 			haveBackdrop = true;
 		}
@@ -127,68 +308,105 @@ export function drawGlassPanel(
 
 	ctx.save();
 
-	// 2) Soft drop shadow under the card.
-	ctx.shadowColor = colors.shadow;
-	ctx.shadowBlur = 36 * scaleFactor;
-	ctx.shadowOffsetY = 12 * scaleFactor;
-	ctx.fillStyle = colors.bottom;
-	drawSquircleOnCanvas(ctx, rect);
-	ctx.fill();
-	ctx.shadowColor = "transparent";
-	ctx.shadowBlur = 0;
-	ctx.shadowOffsetY = 0;
+	// 2) Soft drop shadow.
+	if (glass.shadowStrength > 0) {
+		ctx.shadowColor = glass.shadow;
+		ctx.shadowBlur = 44 * scaleFactor * glass.shadowStrength;
+		ctx.shadowOffsetY = 14 * scaleFactor * glass.shadowStrength;
+		ctx.fillStyle = glass.bottom;
+		drawSquircleOnCanvas(ctx, rect);
+		ctx.fill();
+		ctx.shadowColor = "transparent";
+		ctx.shadowBlur = 0;
+		ctx.shadowOffsetY = 0;
+	}
 
 	// 3) Everything else stays inside the rounded card.
 	drawSquircleOnCanvas(ctx, rect);
 	ctx.clip();
 
-	// Blurred, slightly boosted copy of the scene behind the card.
 	if (haveBackdrop && buffer) {
-		ctx.filter = `blur(${blurPx}px) saturate(170%)`;
+		ctx.filter = `blur(${blurPx}px) saturate(180%)`;
 		ctx.drawImage(buffer, sx, sy);
 		ctx.filter = "none";
 	}
 
-	// Frosted tint, lighter at the top like real glass.
-	const tintGradient = ctx.createLinearGradient(0, y, 0, y + height);
-	tintGradient.addColorStop(0, colors.top);
-	tintGradient.addColorStop(1, colors.bottom);
-	ctx.fillStyle = tintGradient;
+	const tint = ctx.createLinearGradient(0, y, 0, y + height);
+	tint.addColorStop(0, glass.top);
+	tint.addColorStop(1, glass.bottom);
+	ctx.fillStyle = tint;
 	ctx.fillRect(x, y, width, height);
 
-	// Shine along the top edge.
-	const shine = ctx.createLinearGradient(0, y, 0, y + height * 0.45);
-	shine.addColorStop(0, "rgba(255,255,255,0.22)");
+	// Very soft sheen along the top, like light catching the glass.
+	const shine = ctx.createLinearGradient(0, y, 0, y + height * 0.3);
+	shine.addColorStop(0, "rgba(255,255,255,0.10)");
 	shine.addColorStop(1, "rgba(255,255,255,0)");
 	ctx.fillStyle = shine;
-	ctx.fillRect(x, y, width, height * 0.45);
+	ctx.fillRect(x, y, width, height * 0.3);
 
 	ctx.restore();
 
-	// 4) Bright rim: strong at the top, fading towards the bottom.
+	// 4) Hairline outline, then a specular rim: bright at the top-left and
+	//    bottom-right corners, fading in between (the Liquid Glass edge).
 	ctx.save();
-	const rim = ctx.createLinearGradient(0, y, 0, y + height);
-	rim.addColorStop(0, colors.rimTop);
-	rim.addColorStop(1, colors.rimBottom);
-	ctx.strokeStyle = rim;
-	ctx.lineWidth = Math.max(1, 1.5 * scaleFactor);
+	ctx.strokeStyle = glass.hairline;
+	ctx.lineWidth = Math.max(0.5, 0.75 * scaleFactor);
 	drawSquircleOnCanvas(ctx, rect);
+	ctx.stroke();
+	const rim = ctx.createLinearGradient(x, y, x + width, y + height);
+	rim.addColorStop(0, glass.rimTop);
+	rim.addColorStop(0.45, glass.rimBottom);
+	rim.addColorStop(1, glass.rimCorner);
+	ctx.strokeStyle = rim;
+	ctx.lineWidth = Math.max(1, 1.25 * scaleFactor);
+	const inset = ctx.lineWidth / 2;
+	drawSquircleOnCanvas(ctx, {
+		x: x + inset,
+		y: y + inset,
+		width: width - inset * 2,
+		height: height - inset * 2,
+		radius: Math.max(0, radius - inset) * SQUIRCLE_RADIUS_SCALE,
+	});
 	ctx.stroke();
 	ctx.restore();
 }
 
-/** CSS for the editor preview so it matches the export. */
-export function getGlassPreviewStyle(tint: GlassTint, sizeScale: number, radiusHint: number) {
-	const colors = GLASS_TINTS[tint] ?? GLASS_TINTS.light;
-	const blur = `blur(${GLASS_BLUR_PX * sizeScale}px) saturate(170%)`;
+// ---------------------------------------------------------------- preview CSS
+
+/** The same glass card as CSS, for the editor preview. */
+export function getGlassPreviewStyle(glass: ResolvedGlass, sizeScale: number) {
+	const blur = `blur(${glass.blurPx * sizeScale}px) saturate(180%)`;
+	const s = glass.shadowStrength;
+	const rimPx = Math.max(1, 1.25 * sizeScale);
 	return {
 		backdropFilter: blur,
 		WebkitBackdropFilter: blur,
-		background: `linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0) 45%), linear-gradient(180deg, ${colors.top}, ${colors.bottom})`,
-		border: `${Math.max(1, 1.5 * sizeScale)}px solid ${colors.rimBottom}`,
-		borderTopColor: colors.rimTop,
-		boxShadow: `0 ${12 * sizeScale}px ${36 * sizeScale}px ${colors.shadow}`,
-		borderRadius: `${Math.max(GLASS_MIN_RADIUS, radiusHint) * sizeScale}px`,
+		background: `linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 30%), linear-gradient(180deg, ${glass.top}, ${glass.bottom})`,
+		// Hairline outline, specular rim (top-left bright, bottom-right softer), drop shadow.
+		boxShadow: [
+			`0 0 0 ${Math.max(0.5, 0.75 * sizeScale)}px ${glass.hairline}`,
+			`inset ${rimPx}px ${rimPx}px 0 -${rimPx * 0.25}px ${glass.rimTop}`,
+			`inset -${rimPx}px -${rimPx}px 0 -${rimPx * 0.25}px ${glass.rimCorner}`,
+			`inset 0 0 0 ${rimPx}px ${glass.rimBottom}`,
+			s > 0 ? `0 ${14 * sizeScale * s}px ${44 * sizeScale * s}px ${glass.shadow}` : "",
+		]
+			.filter(Boolean)
+			.join(", "),
+		borderRadius: `${glass.radius * sizeScale}px`,
 		overflow: "hidden",
+	} as const;
+}
+
+/** CSS transform/opacity for an animation state on a box of the given size. */
+export function getAnimationPreviewStyle(
+	state: PopupAnimationState,
+	width: number,
+	height: number,
+) {
+	if (state === STILL) return undefined;
+	return {
+		opacity: state.alpha,
+		transform: `translate(${state.offsetX * width}px, ${state.offsetY * height}px) scale(${state.scale})`,
+		transformOrigin: "center",
 	} as const;
 }

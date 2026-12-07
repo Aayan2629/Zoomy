@@ -265,7 +265,8 @@
 	"timeline": {
 		"expand": "展開時間軸",
 		"collapse": "收合時間軸",
-		"unsupportedSpeed": "此裝置不支援以此速度預覽。"
+		"unsupportedSpeed": "此裝置不支援以此速度預覽。",
+		"resize": "拖曳以調整時間軸大小"
 	},
 	"openRecordingsFolder": "開啟錄影資料夾",
 	"theme": {

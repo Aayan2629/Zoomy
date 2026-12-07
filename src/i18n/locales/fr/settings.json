@@ -225,7 +225,10 @@
 		"crop": "Recadrage",
 		"settings": "Paramètres",
 		"appearance": "Apparence",
-		"title": "Outils de montage"
+		"title": "Outils de montage",
+		"popups": "Pop-ups",
+		"arrows": "Flèches",
+		"sounds": "Sons"
 	},
 	"captions": {
 		"firstDownload": "La première utilisation télécharge {{size}} Mo de fichiers vocaux, puis génère les sous-titres.",

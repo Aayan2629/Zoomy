@@ -1,7 +1,16 @@
 import { Button, Card, Label, Separator, Switch, ToggleButton, Tooltip } from "@heroui/react";
 import type { ComponentProps, ReactNode } from "react";
 import { useMemo, useRef, useState } from "react";
-import { Camera, ClosedCaptioning, Cursor, FrameCorners, Gear } from "@/components/ui/icons";
+import {
+	ArrowRight,
+	Camera,
+	ClosedCaptioning,
+	Cursor,
+	FrameCorners,
+	Gear,
+	Megaphone,
+	MusicNotes,
+} from "@/components/ui/icons";
 import { SlidingHighlightGroup } from "@/components/ui/sliding-highlight";
 import { SlidingToggleButtonGroup } from "@/components/ui/toggle-group";
 import type { useI18n } from "@/contexts/I18nContext";
@@ -80,6 +89,22 @@ export function EditorSidebar({
 				id: "captions" as const,
 				label: t("settings.sections.captions", "Captions"),
 				icon: ClosedCaptioning,
+			},
+			// Zoomy: everything for pop-ups in one place.
+			{
+				id: "popups" as const,
+				label: t("settings.sections.popups", "Pop-ups"),
+				icon: Megaphone,
+			},
+			{
+				id: "arrows" as const,
+				label: t("settings.sections.arrows", "Arrows"),
+				icon: ArrowRight,
+			},
+			{
+				id: "sounds" as const,
+				label: t("settings.sections.sounds", "Sounds"),
+				icon: MusicNotes,
 			},
 		],
 		[t],

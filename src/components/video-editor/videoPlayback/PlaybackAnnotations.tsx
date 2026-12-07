@@ -14,6 +14,7 @@ type Props = Pick<
 	| "selectedAnnotationId"
 	| "onAnnotationPositionChange"
 	| "onAnnotationSizeChange"
+	| "onAnnotationFigureDataChange"
 	| "onAnnotationContentChange"
 	| "onAnnotationDelete"
 >;
@@ -28,6 +29,7 @@ export function PlaybackAnnotations({
 	selectedAnnotationId,
 	onAnnotationPositionChange,
 	onAnnotationSizeChange,
+	onAnnotationFigureDataChange,
 	onAnnotationContentChange,
 	onAnnotationDelete,
 }: Props) {
@@ -95,8 +97,31 @@ export function PlaybackAnnotations({
 		onSelectAnnotation(clickedId);
 	};
 
+	// Zoomy: screen rects of every visible pop-up, so a dragged one can snap to the others.
+	const fallbackW = annotationRecordingRect.width || overlayRef.current?.clientWidth || 800;
+	const fallbackH = annotationRecordingRect.height || overlayRef.current?.clientHeight || 600;
+	const identity = { scale: 1, x: 0, y: 0 };
+	const transformFor = (annotation: (typeof sorted)[number]) =>
+		// Pinned pop-ups ignore the camera, so they stay fixed while it zooms.
+		annotation.style?.pinToFrame && annotation.type !== "blur"
+			? identity
+			: annotationFrame.transform;
+	const screenRect = (annotation: (typeof sorted)[number]) => {
+		const t = transformFor(annotation);
+		const x = annotationRecordingRect.x + (annotation.position.x / 100) * fallbackW;
+		const y = annotationRecordingRect.y + (annotation.position.y / 100) * fallbackH;
+		return {
+			x: x * t.scale + t.x,
+			y: y * t.scale + t.y,
+			width: (annotation.size.width / 100) * fallbackW * t.scale,
+			height: (annotation.size.height / 100) * fallbackH * t.scale,
+		};
+	};
+
 	return sorted.map((annotation) => (
 		<AnnotationOverlay
+			timeMs={timeMs}
+			snapTargets={sorted.filter((other) => other.id !== annotation.id).map(screenRect)}
 			key={annotation.id}
 			annotation={annotation}
 			isSelected={annotation.id === selectedAnnotationId}
@@ -110,9 +135,10 @@ export function PlaybackAnnotations({
 				width: annotationRecordingRect.width || overlayRef.current?.clientWidth || 800,
 				height: annotationRecordingRect.height || overlayRef.current?.clientHeight || 600,
 			}}
-			sceneTransform={annotationFrame.transform}
+			sceneTransform={transformFor(annotation)}
 			onPositionChange={(id, position) => onAnnotationPositionChange?.(id, position)}
 			onSizeChange={(id, size) => onAnnotationSizeChange?.(id, size)}
+			onFigureDataChange={onAnnotationFigureDataChange}
 			onClick={handleAnnotationClick}
 			onContentChange={onAnnotationContentChange}
 			onDelete={onAnnotationDelete}

@@ -70,7 +70,7 @@ export function useAudioRegionCommands({
 	);
 
 	const handleAudioAdded = useCallback(
-		(span: Span, audioPath: string, trackIndex?: number) => {
+		(span: Span, audioPath: string, trackIndex?: number, options?: { select?: boolean }) => {
 			const id = `audio-${nextAudioIdRef.current++}`;
 			const newRegion: AudioRegion = {
 				id,
@@ -82,6 +82,8 @@ export function useAudioRegionCommands({
 				trackIndex,
 			};
 			setAudioRegions((current) => [...current, newRegion]);
+			// Zoomy: sound effects added from the Pop-ups tab keep you where you are.
+			if (options?.select === false) return;
 			setSelectedAudioId(id);
 			setSelectedZoomId(null);
 			setSelectedAnnotationId(null);

@@ -225,7 +225,10 @@
 		"crop": "Zuschneiden",
 		"settings": "Einstellungen",
 		"appearance": "Erscheinungsbild",
-		"title": "Bearbeitungswerkzeuge"
+		"title": "Bearbeitungswerkzeuge",
+		"popups": "Pop-ups",
+		"arrows": "Pfeile",
+		"sounds": "Sounds"
 	},
 	"captions": {
 		"firstDownload": "Bei der ersten Nutzung werden {{size}} MB Sprachdateien heruntergeladen und dann Untertitel erstellt.",

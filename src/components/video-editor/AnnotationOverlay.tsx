@@ -1,15 +1,30 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { Rnd } from "react-rnd";
 import { useScopedT } from "@/contexts/I18nContext";
+import { getArrowAngle, isCustomArrow } from "@/lib/exporter/arrowGeometry";
 import {
-	GLASS_ENTER_MS,
-	GLASS_SLIDE_DISTANCE,
+	getAnimationPreviewStyle,
 	getGlassPreviewStyle,
+	getPopupAnimation,
+	isRichCard,
+	resolveGlass,
 } from "@/lib/exporter/glassCard";
+import {
+	APPLE_FONT_STACK,
+	getAppleCardMetrics,
+	getRichCardMetrics,
+	shadeHex,
+	splitTitle,
+} from "@/lib/exporter/richCard";
 import { getSquircleCssRadius } from "@/lib/geometry/squircle";
 import { cn } from "@/lib/utils";
-import { getArrowComponent } from "./ArrowSvgs";
-import { type AnnotationRegion, BASE_PREVIEW_WIDTH, BLUR_ANNOTATION_STRENGTH } from "./types";
+import { CustomArrow, getArrowComponent } from "./ArrowSvgs";
+import {
+	type AnnotationRegion,
+	BASE_PREVIEW_WIDTH,
+	BLUR_ANNOTATION_STRENGTH,
+	type FigureData,
+} from "./types";
 
 type Rect = {
 	x: number;
@@ -40,6 +55,49 @@ interface AnnotationOverlayProps {
 	onTextEditStart?: () => void;
 	zIndex: number;
 	isSelectedBoost: boolean; // Boost z-index when selected for easy editing
+	/** Zoomy: playhead time, so in/out animations match the export frame by frame. */
+	timeMs?: number;
+	/** Zoomy: other pop-ups' boxes (screen px) to snap to while dragging. */
+	snapTargets?: Rect[];
+	/** Zoomy: commits a new arrow angle from the on-canvas rotate handle. */
+	onFigureDataChange?: (id: string, figureData: FigureData) => void;
+}
+
+/** Zoomy snap guides: how close (screen px) before a pop-up snaps to a line. */
+const SNAP_THRESHOLD_PX = 6;
+
+type SnapResult = { x: number; y: number; guidesX: number[]; guidesY: number[] };
+
+/**
+ * Find the nearest alignment for a box being dragged: frame edges/centre and
+ * the edges/centres of other pop-ups. Returns the snapped position and the
+ * guide lines to draw (screen px, relative to the overlay).
+ */
+export function computeSnap(box: Rect, frame: Rect, others: Rect[]): SnapResult {
+	const xs = [frame.x, frame.x + frame.width / 2, frame.x + frame.width];
+	const ys = [frame.y, frame.y + frame.height / 2, frame.y + frame.height];
+	for (const o of others) {
+		xs.push(o.x, o.x + o.width / 2, o.x + o.width);
+		ys.push(o.y, o.y + o.height / 2, o.y + o.height);
+	}
+	const best = (edges: number[], lines: number[]) => {
+		let shift = 0;
+		let guide: number | null = null;
+		let distance = SNAP_THRESHOLD_PX + 1;
+		for (const edge of edges)
+			for (const line of lines) {
+				const d = Math.abs(line - edge);
+				if (d < distance) {
+					distance = d;
+					shift = line - edge;
+					guide = line;
+				}
+			}
+		return guide === null ? { shift: 0, guides: [] } : { shift, guides: [guide] };
+	};
+	const bx = best([box.x, box.x + box.width / 2, box.x + box.width], xs);
+	const by = best([box.y, box.y + box.height / 2, box.y + box.height], ys);
+	return { x: box.x + bx.shift, y: box.y + by.shift, guidesX: bx.guides, guidesY: by.guides };
 }
 
 function positivePercent(value: number) {
@@ -67,7 +125,52 @@ export function AnnotationOverlay({
 	onTextEditStart,
 	zIndex,
 	isSelectedBoost,
+	timeMs,
+	snapTargets = [],
+	onFigureDataChange,
 }: AnnotationOverlayProps) {
+	// Zoomy rotate handle: the angle shown while dragging, committed on release.
+	const [liveRotation, setLiveRotation] = useState<number | null>(null);
+	const figure: FigureData | undefined =
+		annotation.figureData && liveRotation !== null
+			? { ...annotation.figureData, rotation: liveRotation }
+			: annotation.figureData;
+
+	const startRotateDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+		if (!annotation.figureData || !onFigureDataChange) return;
+		event.preventDefault();
+		event.stopPropagation();
+		const box = rndRef.current?.getSelfElement()?.getBoundingClientRect();
+		if (!box) return;
+		const cx = box.left + box.width / 2;
+		const cy = box.top + box.height / 2;
+		const pointerAngle = (x: number, y: number) => (Math.atan2(y - cy, x - cx) * 180) / Math.PI;
+		const startPointer = pointerAngle(event.clientX, event.clientY);
+		const startAngle = getArrowAngle(annotation.figureData);
+		const handle = event.currentTarget;
+		handle.setPointerCapture(event.pointerId);
+		let latest = startAngle;
+		const onMove = (move: PointerEvent) => {
+			let next = startAngle + (pointerAngle(move.clientX, move.clientY) - startPointer);
+			if (move.shiftKey) next = Math.round(next / 15) * 15; // Shift = 15° steps
+			latest = ((Math.round(next) % 360) + 360) % 360;
+			setLiveRotation(latest);
+		};
+		const onUp = () => {
+			handle.removeEventListener("pointermove", onMove);
+			handle.removeEventListener("pointerup", onUp);
+			handle.removeEventListener("pointercancel", onUp);
+			setLiveRotation(null);
+			if (annotation.figureData && latest !== startAngle) {
+				onFigureDataChange(annotation.id, { ...annotation.figureData, rotation: latest });
+			}
+		};
+		handle.addEventListener("pointermove", onMove);
+		handle.addEventListener("pointerup", onUp);
+		handle.addEventListener("pointercancel", onUp);
+	};
+	const [guides, setGuides] = useState<{ x: number[]; y: number[] } | null>(null);
+	const [dragPos, setDragPos] = useState<{ x: number; y: number } | null>(null);
 	const te = useScopedT("editing");
 	const safeRecordingRect =
 		recordingRect.width > 0 && recordingRect.height > 0
@@ -113,20 +216,29 @@ export function AnnotationOverlay({
 		textInputRef.current?.select();
 	}, [isEditing]);
 
-	// Zoomy liquid glass pop-up (text only). Mirrors drawGlassPanel() in the exporter.
-	const glassTint = annotation.type === "text" ? annotation.style.glass : undefined;
-	const glassStyle: CSSProperties | undefined = glassTint
-		? ({
-				...getGlassPreviewStyle(glassTint, sizeScale, annotation.style.borderRadius),
-				// Slide in from the side the card sits on, like the export does.
-				"--zoomy-glass-from": `${(annotation.position.x + annotation.size.width / 2 >= 50 ? 1 : -1) * GLASS_SLIDE_DISTANCE * 100}%`,
-				animation: `zoomy-glass-in ${GLASS_ENTER_MS}ms cubic-bezier(0.22, 1, 0.36, 1) both`,
-			} as CSSProperties)
+	// Zoomy liquid glass card (text only). Mirrors drawGlassPanel() in the exporter.
+	const glass = annotation.type === "text" ? resolveGlass(annotation.style) : null;
+	const glassStyle: CSSProperties | undefined = glass
+		? getGlassPreviewStyle(glass, sizeScale)
 		: undefined;
+	// Zoomy in/out animation, driven by the playhead. Skipped while the pop-up is
+	// selected, so the box never slides away from its drag/resize handles.
+	const animationStyle =
+		timeMs === undefined || isSelected
+			? undefined
+			: getAnimationPreviewStyle(getPopupAnimation(annotation, timeMs), width, height);
+
+	// The frame (recording area) in screen px, for snap guides.
+	const frameRect = {
+		x: safeRecordingRect.x * sceneTransform.scale + sceneTransform.x,
+		y: safeRecordingRect.y * sceneTransform.scale + sceneTransform.y,
+		width: safeRecordingRect.width * sceneTransform.scale,
+		height: safeRecordingRect.height * sceneTransform.scale,
+	};
 
 	const textStyle: CSSProperties = {
 		color: annotation.style.color,
-		backgroundColor: glassTint ? "transparent" : annotation.style.backgroundColor,
+		backgroundColor: glass ? "transparent" : annotation.style.backgroundColor,
 		fontSize: `${annotation.style.fontSize * sizeScale}px`,
 		fontFamily: annotation.style.fontFamily,
 		fontWeight: annotation.style.fontWeight,
@@ -173,6 +285,10 @@ export function AnnotationOverlay({
 		const color = annotation.figureData?.color || "#2563EB";
 		const strokeWidth = annotation.figureData?.strokeWidth || 4;
 
+		// Zoomy: any angle / curved arrows use the shared custom geometry.
+		if (figure && isCustomArrow(figure)) {
+			return <CustomArrow figure={figure} color={color} strokeWidth={strokeWidth} />;
+		}
 		const ArrowComponent = getArrowComponent(direction);
 		return <ArrowComponent color={color} strokeWidth={strokeWidth} />;
 	};
@@ -180,6 +296,149 @@ export function AnnotationOverlay({
 	const renderContent = () => {
 		switch (annotation.type) {
 			case "text":
+				if (annotation.style.cardLayout === "apple" && !isEditing) {
+					// Zoomy Apple notification. Mirrors renderAppleCard() in the exporter.
+					const m = getAppleCardMetrics(annotation);
+					const px = (value: number) => `${value * sizeScale}px`;
+					const family = annotation.style.fontFamily || APPLE_FONT_STACK;
+					const [titleText = "", ...bodyLines] = (annotation.content ?? "").split("\n");
+					const time = annotation.style.timeLabel ?? "now";
+					const tileColor = annotation.style.iconTileColor || "#0A84FF";
+					const icon = annotation.style.icon?.trim();
+					return (
+						<div
+							className="flex h-full w-full items-center"
+							style={{
+								padding: px(m.padding),
+								gap: px(m.gap),
+								color: annotation.style.color,
+								fontFamily: family,
+								lineHeight: m.lineHeight,
+							}}
+						>
+							<div
+								aria-hidden
+								className="flex flex-none items-center justify-center"
+								style={{
+									width: px(m.tileSize),
+									height: px(m.tileSize),
+									borderRadius: px(m.tileRadius),
+									background: `linear-gradient(180deg, ${shadeHex(tileColor, 0.18)}, ${shadeHex(tileColor, -0.08)})`,
+									color: "#FFFFFF",
+									fontSize: px(m.tileSize * (icon ? 0.58 : 0.5)),
+									fontWeight: 700,
+									lineHeight: 1,
+								}}
+							>
+								{icon || Array.from(titleText.trim())[0]?.toUpperCase() || "•"}
+							</div>
+							<div className="min-w-0 flex-1" data-annotation-text>
+								<div
+									className="flex items-baseline"
+									style={{ gap: px(m.gap * 0.6) }}
+								>
+									<span
+										className="min-w-0 flex-1 truncate"
+										style={{ fontSize: px(m.titleSize), fontWeight: 600 }}
+									>
+										{titleText}
+									</span>
+									{time && (
+										<span
+											className="flex-none"
+											style={{
+												fontSize: px(m.timeSize),
+												opacity: m.timeOpacity,
+											}}
+										>
+											{time}
+										</span>
+									)}
+								</div>
+								{bodyLines.length > 0 && (
+									<p
+										style={{
+											margin: 0,
+											fontSize: px(m.bodySize),
+											opacity: m.bodyOpacity,
+											whiteSpace: "pre-wrap",
+											wordBreak: "break-word",
+										}}
+									>
+										{bodyLines.join("\n")}
+									</p>
+								)}
+							</div>
+						</div>
+					);
+				}
+				if (isRichCard(annotation) && !isEditing) {
+					// Zoomy card: icon + title/subtitle. Mirrors renderRichCard() in the exporter.
+					const m = getRichCardMetrics(annotation);
+					const { title, body } = splitTitle(annotation);
+					const px = (value: number) => `${value * sizeScale}px`;
+					const base: CSSProperties = {
+						color: annotation.style.color,
+						fontFamily: annotation.style.fontFamily,
+						fontStyle: annotation.style.fontStyle,
+						textAlign: annotation.style.textAlign,
+						lineHeight: m.lineHeight,
+						whiteSpace: "pre-wrap",
+						wordBreak: "break-word",
+						margin: 0,
+					};
+					return (
+						<div
+							className="flex h-full w-full items-center"
+							style={{ padding: px(m.padding), gap: px(m.iconGap) }}
+						>
+							{annotation.style.icon?.trim() && (
+								<span
+									aria-hidden
+									style={{
+										flex: "none",
+										width: px(m.iconSize),
+										fontSize: px(m.iconSize * 0.85),
+										lineHeight: 1,
+										textAlign: "center",
+									}}
+								>
+									{annotation.style.icon.trim()}
+								</span>
+							)}
+							<div className="min-w-0 flex-1" data-annotation-text>
+								{title !== null && (
+									<p
+										style={{
+											...base,
+											fontSize: px(m.titleSize),
+											fontWeight: "bold",
+										}}
+									>
+										{title}
+									</p>
+								)}
+								{(body || title === null) && (
+									<p
+										style={{
+											...base,
+											fontSize: px(
+												title !== null ? m.subtitleSize : m.titleSize,
+											),
+											fontWeight:
+												title !== null
+													? "normal"
+													: annotation.style.fontWeight,
+											opacity: title !== null ? m.subtitleOpacity : 1,
+										}}
+									>
+										{body}
+									</p>
+								)}
+							</div>
+						</div>
+					);
+				}
 				return (
 					<div
 						className="w-full min-h-full flex items-center"
@@ -308,7 +567,7 @@ export function AnnotationOverlay({
 			}
 			onDoubleClick={beginTextEdit}
 			disableDragging={isEditing}
-			cancel="textarea"
+			cancel="textarea,[data-rotate-handle]"
 			data-annotation-id={annotation.id}
 			position={{ x, y }}
 			size={{ width, height }}
@@ -320,12 +579,35 @@ export function AnnotationOverlay({
 				onClick(annotation.id);
 				isDraggingRef.current = true;
 			}}
+			onDrag={(_e, d) => {
+				// Zoomy snap guides: show the lines this box will snap to on release.
+				const snap = computeSnap({ x: d.x, y: d.y, width, height }, frameRect, snapTargets);
+				setDragPos({ x: d.x, y: d.y });
+				setGuides(
+					snap.guidesX.length || snap.guidesY.length
+						? { x: snap.guidesX, y: snap.guidesY }
+						: null,
+				);
+			}}
 			onDragStop={(_e, d) => {
+				setGuides(null);
+				setDragPos(null);
 				const origin = dragOriginRef.current;
 				if (Math.hypot(d.x - origin.x, d.y - origin.y) * interactionScale < 2) {
 					rndRef.current?.updatePosition(origin);
 				} else {
-					const next = screenRectToRecordingPercent({ x: d.x, y: d.y, width, height });
+					const snap = computeSnap(
+						{ x: d.x, y: d.y, width, height },
+						frameRect,
+						snapTargets,
+					);
+					rndRef.current?.updatePosition({ x: snap.x, y: snap.y });
+					const next = screenRectToRecordingPercent({
+						x: snap.x,
+						y: snap.y,
+						width,
+						height,
+					});
 					onPositionChange(annotation.id, next.position);
 				}
 
@@ -441,12 +723,78 @@ export function AnnotationOverlay({
 					annotation.type === "text" && "bg-transparent",
 					annotation.type === "image" && "bg-transparent",
 					annotation.type === "figure" && "bg-transparent",
-					isSelected && !glassTint && "shadow-lg",
+					isSelected && !glass && "shadow-lg",
 				)}
-				style={glassStyle}
+				style={{ ...glassStyle, ...animationStyle }}
 			>
 				{renderContent()}
 			</div>
+			{/* Zoomy rotate handle for arrows: drag the circle to turn the arrow. */}
+			{annotation.type === "figure" && isSelected && onFigureDataChange && (
+				<div
+					className="pointer-events-none absolute left-1/2 flex -translate-x-1/2 flex-col items-center"
+					style={{ top: -36 }}
+				>
+					<div
+						data-rotate-handle
+						role="slider"
+						tabIndex={-1}
+						aria-label={te("arrowRotate", "Rotate arrow")}
+						aria-valuemin={0}
+						aria-valuemax={359}
+						aria-valuenow={getArrowAngle(figure)}
+						title={`${getArrowAngle(figure)}°`}
+						onPointerDown={startRotateDrag}
+						onClick={(event) => event.stopPropagation()}
+						className="pointer-events-auto flex size-[22px] cursor-grab items-center justify-center rounded-full border-2 border-[#2563EB] bg-white text-[#2563EB] shadow active:cursor-grabbing"
+					>
+						<svg viewBox="0 0 24 24" className="size-3.5" fill="none" aria-hidden>
+							<path
+								d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"
+								stroke="currentColor"
+								strokeWidth={2.6}
+								strokeLinecap="round"
+								strokeLinejoin="round"
+							/>
+						</svg>
+					</div>
+					<div className="h-[14px] w-[2px] bg-[#2563EB]" />
+					{liveRotation !== null && (
+						<div className="absolute -top-7 rounded-md bg-black/75 px-1.5 py-0.5 text-[11px] tabular-nums text-white">
+							{liveRotation}°
+						</div>
+					)}
+				</div>
+			)}
+			{/* Zoomy snap guides, drawn across the whole preview while dragging. */}
+			{guides && dragPos && (
+				<div aria-hidden className="pointer-events-none absolute inset-0">
+					{guides.x.map((gx) => (
+						<div
+							key={`gx-${gx}`}
+							className="absolute bg-pink-500"
+							style={{
+								left: gx - dragPos.x,
+								top: -dragPos.y - 4000,
+								width: 1,
+								height: 9000,
+							}}
+						/>
+					))}
+					{guides.y.map((gy) => (
+						<div
+							key={`gy-${gy}`}
+							className="absolute bg-pink-500"
+							style={{
+								top: gy - dragPos.y,
+								left: -dragPos.x - 4000,
+								height: 1,
+								width: 9000,
+							}}
+						/>
+					))}
+				</div>
+			)}
 		</Rnd>
 	);
 }

@@ -225,7 +225,10 @@
 		"crop": "裁剪",
 		"settings": "设置",
 		"appearance": "外观",
-		"title": "编辑工具"
+		"title": "编辑工具",
+		"popups": "弹窗",
+		"arrows": "箭头",
+		"sounds": "音效"
 	},
 	"captions": {
 		"firstDownload": "首次使用会下载 {{size}} MB 的语音文件，然后自动生成字幕。",
