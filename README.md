@@ -1,5 +1,5 @@
 <p align="center">
-  <img width="160" alt="Zoomy logo" src="branding/zoomy/zoomy-icon.png" />
+  <img alt="Zoomy: screen recordings that pop" src="branding/zoomy/zoomy-banner.png" width="100%" />
 </p>
 
 <h1 align="center">Zoomy</h1>
@@ -12,6 +12,12 @@
 <p align="center">
   <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-111827?style=for-the-badge" alt="macOS Windows Linux" />
   <img src="https://img.shields.io/badge/license-AGPL--3.0-6366F1?style=for-the-badge" alt="AGPL-3.0 license" />
+</p>
+
+<p align="center">
+  <a href="https://github.com/Aayan2629/Zoomy/releases/latest/download/Zoomy-mac-arm64.dmg"><b>Download for Mac</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://zoomy.buisaayan.workers.dev">Website</a>
 </p>
 
 ---
