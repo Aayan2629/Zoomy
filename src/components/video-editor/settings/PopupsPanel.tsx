@@ -229,6 +229,7 @@ const ENTRANCES: { value: PopupAnimation; key: string; label: string }[] = [
 	{ value: "pop", key: "animPop", label: "Pop" },
 	{ value: "slide", key: "animSlide", label: "Slide" },
 	{ value: "spring", key: "animSpring", label: "Apple spring" },
+	{ value: "spin", key: "animSpin", label: "Spin pop" },
 	{ value: "bounce", key: "animBounce", label: "Bounce" },
 	{ value: "scale", key: "animScale", label: "Grow" },
 	{ value: "fade", key: "animFade", label: "Fade" },
@@ -265,7 +266,7 @@ function EntrancePreview({ entrance }: { entrance: Entrance }) {
 				const state = getPopupAnimation(fake, (now - start) % loopMs);
 				// Box is 30% of the preview wide/40% tall; offsets are fractions of that.
 				box.style.opacity = String(state.alpha);
-				box.style.transform = `translate(${state.offsetX * 100}%, ${state.offsetY * 100}%) scale(${state.scale})`;
+				box.style.transform = `translate(${state.offsetX * 100}%, ${state.offsetY * 100}%) rotate(${state.rotate}deg) scale(${state.scale})`;
 			}
 			frame = requestAnimationFrame(tick);
 		};
@@ -367,7 +368,9 @@ function MakeYourOwn() {
 						<button
 							key={side}
 							type="button"
-							disabled={!["slide", "bounce", "spring"].includes(entrance.animation)}
+							disabled={
+								!["slide", "bounce", "spring", "spin"].includes(entrance.animation)
+							}
 							onClick={() => setEntrance({ from: side })}
 							title={te(
 								`animFrom${side[0].toUpperCase()}${side.slice(1)}`,

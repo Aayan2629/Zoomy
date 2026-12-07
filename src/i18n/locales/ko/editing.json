@@ -264,5 +264,11 @@
 	"makeYourOwnHint": "배경이 투명한 PNG가 가장 잘 어울립니다. 이미지를 여기로 끌어 놓아도 됩니다. 빈 카드를 꾸민 뒤 설정에서 '이 디자인 저장'을 누르면 보관됩니다.",
 	"myPopups": "내 팝업",
 	"myPopupTooBig": "영상에 추가했지만 너무 커서 내 팝업에는 저장할 수 없습니다.",
-	"myPopupNotImage": "Zoomy에서 쓸 수 있는 이미지 파일이 아닙니다."
+	"myPopupNotImage": "Zoomy에서 쓸 수 있는 이미지 파일이 아닙니다.",
+	"popupRotate": "팝업 기울이기",
+	"popupTilt": "기울기",
+	"popupTiltAngle": "각도",
+	"popupTiltReset": "바로 세우기",
+	"popupTiltHint": "팝업 위의 둥근 핸들을 끌어도 됩니다. Shift를 누르면 15°씩 회전합니다.",
+	"animSpin": "회전 팝"
 }

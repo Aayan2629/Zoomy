@@ -264,5 +264,11 @@
 	"makeYourOwnHint": "Saydam arka planlı PNG'ler harika görünür. Görselleri buraya da sürükleyebilirsiniz. Boş bir kartı biçimlendirin, saklamak için ayarlarından “Bu tasarımı kaydet”e basın.",
 	"myPopups": "Kartlarım",
 	"myPopupTooBig": "Videoya eklendi ama Kartlarım'da saklamak için çok büyük.",
-	"myPopupNotImage": "Bu dosya Zoomy'nin kullanabileceği bir görsel değil."
+	"myPopupNotImage": "Bu dosya Zoomy'nin kullanabileceği bir görsel değil.",
+	"popupRotate": "Kartı eğ",
+	"popupTilt": "Eğim",
+	"popupTiltAngle": "Açı",
+	"popupTiltReset": "Düzelt",
+	"popupTiltHint": "Ya da kartın üstündeki yuvarlak tutamacı sürükleyin. 15° adımlar için Shift'e basılı tutun.",
+	"animSpin": "Dönerek açıl"
 }

@@ -376,6 +376,8 @@ export function EditorPreviewPanel(props: Props) {
 											annotationCommands.handleAnnotationSizeChange,
 										onAnnotationFigureDataChange:
 											annotationCommands.handleAnnotationFigureDataChange,
+										onAnnotationStyleChange:
+											annotationCommands.handleAnnotationStyleChange,
 									}}
 								/>
 							</div>

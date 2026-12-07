@@ -264,5 +264,11 @@
 	"makeYourOwnHint": "I PNG con sfondo trasparente rendono benissimo. Puoi anche trascinare qui le immagini. Personalizza una scheda vuota e premi «Salva questo design» nelle sue impostazioni per tenerla.",
 	"myPopups": "I miei pop-up",
 	"myPopupTooBig": "Aggiunta al video, ma troppo grande per salvarla in I miei pop-up.",
-	"myPopupNotImage": "Questo file non è un'immagine che Zoomy può usare."
+	"myPopupNotImage": "Questo file non è un'immagine che Zoomy può usare.",
+	"popupRotate": "Inclina pop-up",
+	"popupTilt": "Inclinazione",
+	"popupTiltAngle": "Angolo",
+	"popupTiltReset": "Raddrizza",
+	"popupTiltHint": "Oppure trascina la maniglia rotonda sopra il pop-up. Tieni premuto Maiusc per passi di 15°.",
+	"animSpin": "Giro e pop"
 }

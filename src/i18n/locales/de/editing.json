@@ -264,5 +264,11 @@
 	"makeYourOwnHint": "PNGs mit transparentem Hintergrund sehen super aus. Du kannst Bilder auch hierher ziehen. Gestalte eine leere Karte und tippe in ihren Einstellungen auf „Dieses Design speichern“, um sie zu behalten.",
 	"myPopups": "Meine Pop-ups",
 	"myPopupTooBig": "Zum Video hinzugefügt, aber zu groß für Meine Pop-ups.",
-	"myPopupNotImage": "Diese Datei ist kein Bild, das Zoomy verwenden kann."
+	"myPopupNotImage": "Diese Datei ist kein Bild, das Zoomy verwenden kann.",
+	"popupRotate": "Pop-up neigen",
+	"popupTilt": "Neigung",
+	"popupTiltAngle": "Winkel",
+	"popupTiltReset": "Gerade richten",
+	"popupTiltHint": "Oder ziehe den runden Griff über dem Pop-up. Mit Umschalt in 15°-Schritten.",
+	"animSpin": "Dreh-Pop"
 }

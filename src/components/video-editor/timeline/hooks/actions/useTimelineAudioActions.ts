@@ -107,7 +107,13 @@ export function useTimelineAudioActions({
 				return;
 			}
 
-			const startPos = Math.max(0, Math.min(currentTimeMs, totalMs));
+			let startPos = Math.max(0, Math.min(currentTimeMs, totalMs));
+			// Zoomy: with the playhead at (or very near) the end there's no room after it,
+			// so slide the sound back to finish exactly at the end instead of failing.
+			const minRoomMs = Math.min(audioDurationMs, 250);
+			if (totalMs - startPos < minRoomMs) {
+				startPos = Math.max(0, totalMs - audioDurationMs);
+			}
 			if (totalMs - startPos <= 0) {
 				deps.reportError(
 					"Cannot place audio here",
@@ -116,13 +122,27 @@ export function useTimelineAudioActions({
 				return;
 			}
 
-			const placement = resolveAudioPlacement({
-				audioRegions,
-				startPos,
-				totalMs,
-				audioDurationMs,
-				preferredTrackIndex,
-			});
+			// Try the playhead first; if every track is busy there, still place the
+			// sound on a fresh track rather than refusing (each track is its own lane).
+			const placement =
+				resolveAudioPlacement({
+					audioRegions,
+					startPos,
+					totalMs,
+					audioDurationMs,
+					preferredTrackIndex,
+				}) ??
+				resolveAudioPlacement({
+					audioRegions,
+					startPos,
+					totalMs,
+					audioDurationMs,
+					preferredTrackIndex:
+						audioRegions.reduce(
+							(max, region) => Math.max(max, region.trackIndex ?? 0),
+							0,
+						) + 1,
+				});
 			if (!placement) {
 				deps.reportError(
 					"Cannot place audio here",

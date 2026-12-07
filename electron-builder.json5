@@ -1,7 +1,7 @@
 // @see - https://www.electron.build/configuration/configuration
 {
   "$schema": "https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json",
-  "appId": "dev.recordly.app",
+  "appId": "app.zoomy.desktop",
   "electronUpdaterCompatibility": ">=2.16",
   "asar": true,
   "electronFuses": {
@@ -81,8 +81,8 @@
   "publish": [
     {
       "provider": "github",
-      "owner": "webadderallorg",
-      "repo": "Recordly",
+      "owner": "Aayan2629",
+      "repo": "Zoomy",
       "tagNamePrefix": "v",
       "publishAutoUpdate": true
     }

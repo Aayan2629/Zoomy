@@ -524,11 +524,21 @@ export interface AnnotationTextStyle {
 	timeLabel?: string;
 	/** Stay fixed on the frame while the camera zooms, instead of moving with the video. */
 	pinToFrame?: boolean;
+	/** Tilt of the pop-up in degrees (clockwise, -180..180). Arrows use FigureData.rotation instead. */
+	rotation?: number;
 }
 
 /** Zoomy: tint of a liquid glass pop-up card. */
 export type GlassTint = "light" | "dark";
-export type PopupAnimation = "none" | "slide" | "fade" | "pop" | "scale" | "bounce" | "spring";
+export type PopupAnimation =
+	| "none"
+	| "slide"
+	| "fade"
+	| "pop"
+	| "scale"
+	| "bounce"
+	| "spring"
+	| "spin";
 export type PopupAnimationFrom = "auto" | "left" | "right" | "top" | "bottom";
 
 function getDefaultAnnotationFontFamily() {

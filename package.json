@@ -15,7 +15,7 @@
 	"version": "2.0.0-beta.2",
 	"type": "module",
 	"scripts": {
-		"dev": "node scripts/brand-dev-electron.mjs && vite --config vite.config.ts",
+		"dev": "vite --config vite.config.ts",
 		"dev:portal": "npm run build:portal-cursor && npm run dev",
 		"postinstall": "node scripts/postinstall.mjs",
 		"install:ffmpeg": "node scripts/install-ffmpeg-static.mjs",
@@ -36,6 +36,7 @@
 		"build:windows-capture": "node scripts/build-windows-capture.mjs",
 		"build:cursor-monitor": "node scripts/build-cursor-monitor.mjs",
 		"build:portal-cursor": "node scripts/build-portal-cursor.mjs",
+		"build:mac:local": "tsc && vite build --config vite.config.ts && npm run normalize:electron-main-cjs && CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac dir --arm64 && xattr -cr release/mac-arm64/Zoomy.app && codesign --force --deep --sign - release/mac-arm64/Zoomy.app",
 		"build:mac": "npm run build:platform-native-helpers && tsc && vite build --config vite.config.ts && npm run normalize:electron-main-cjs && npm run smoke:electron-main-cjs && electron-builder --mac",
 		"build:win": "npm run build:platform-native-helpers && tsc && vite build --config vite.config.ts && npm run normalize:electron-main-cjs && npm run smoke:electron-main-cjs && electron-builder --win",
 		"build:win:store": "node scripts/build-windows-store.mjs",

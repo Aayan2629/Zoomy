@@ -138,9 +138,18 @@ export interface PopupAnimationState {
 	offsetY: number;
 	/** Scale around the card's centre. */
 	scale: number;
+	/** Extra rotation in degrees from the animation (on top of the pop-up's own tilt). */
+	rotate: number;
 }
 
-export const STILL: PopupAnimationState = { alpha: 1, offsetX: 0, offsetY: 0, scale: 1 };
+export const STILL: PopupAnimationState = { alpha: 1, offsetX: 0, offsetY: 0, scale: 1, rotate: 0 };
+
+/** The pop-up's own tilt in degrees (0 for arrows/blur, which handle angles differently). */
+export function getPopupTilt(annotation: AnnotationRegion): number {
+	if (annotation.type === "figure" || annotation.type === "blur") return 0;
+	const tilt = annotation.style?.rotation ?? 0;
+	return Number.isFinite(tilt) ? tilt : 0;
+}
 
 /**
  * Where a pop-up is in its in/out animation at `timeMs`.
@@ -172,6 +181,20 @@ export function getPopupAnimation(
 	const dirY = from === "top" ? -1 : from === "bottom" ? 1 : 0;
 
 	switch (kind) {
+		case "spin": {
+			// "Turns and pops in": starts small and turned away, spins round to its
+			// angle while growing, overshoots a touch, then settles. Leaves with a
+			// small twist while shrinking. Direction follows the side it comes from.
+			const e = easeOutBack(tIn, 1.6);
+			const turn = dirX < 0 || dirY > 0 ? 1 : -1;
+			return {
+				alpha: Math.min(clamp(tIn * 3, 0, 1), fadeOut),
+				offsetX: 0,
+				offsetY: 0,
+				scale: Math.max(0, 0.3 + 0.7 * e) * (0.85 + 0.15 * fadeOut),
+				rotate: (1 - e) * 140 * turn + (1 - fadeOut) * 25 * -turn,
+			};
+		}
 		case "spring": {
 			// Apple-style notification: springs in from its edge with a tiny
 			// overshoot, then slides back out the same way while fading.
@@ -183,6 +206,7 @@ export function getPopupAnimation(
 				offsetX: travel * dirX,
 				offsetY: travel * dy,
 				scale: 0.97 + 0.03 * Math.min(1, e),
+				rotate: 0,
 			};
 		}
 		case "fade":
@@ -208,6 +232,7 @@ export function getPopupAnimation(
 				offsetX: travel * dirX,
 				offsetY: travel * (dirX === 0 ? dirY || -1 : 0),
 				scale: 1,
+				rotate: 0,
 			};
 		}
 		default: {
@@ -219,6 +244,7 @@ export function getPopupAnimation(
 				offsetX: travel * dirX,
 				offsetY: travel * dirY,
 				scale: 0.96 + 0.04 * e,
+				rotate: 0,
 			};
 		}
 	}
@@ -256,7 +282,8 @@ export function needsFrameComposite(annotation: AnnotationRegion): boolean {
 		isGlassAnnotation(annotation) ||
 		isRichCard(annotation) ||
 		getEffectiveAnimation(annotation) !== "none" ||
-		!!annotation.style?.pinToFrame
+		!!annotation.style?.pinToFrame ||
+		getPopupTilt(annotation) !== 0
 	);
 }
 
@@ -281,19 +308,33 @@ export function drawGlassPanel(
 	width: number,
 	height: number,
 	scaleFactor: number,
+	/**
+	 * Tilt (degrees) the caller has already applied to ctx around the card's
+	 * centre. The backdrop must stay upright behind a tilted card, so we sample
+	 * a wider area and draw it back with the tilt undone.
+	 */
+	rotationDeg = 0,
 ) {
 	if (width <= 1 || height <= 1) return;
 	const blurPx = glass.blurPx * scaleFactor;
+	const cx = x + width / 2;
+	const cy = y + height / 2;
+	const reach = rotationDeg ? Math.hypot(width, height) / 2 : 0;
 	const radius = Math.min(glass.radius * scaleFactor, width / 2, height / 2);
 	const rect = { x, y, width, height, radius: radius * SQUIRCLE_RADIUS_SCALE };
 
 	// 1) Copy what is behind the card BEFORE the shadow lands on it.
 	const pad = Math.ceil(blurPx * 2);
 	const canvas = ctx.canvas;
-	const sx = Math.max(0, Math.floor(x - pad));
-	const sy = Math.max(0, Math.floor(y - pad));
-	const sw = Math.min(canvas.width, Math.ceil(x + width + pad)) - sx;
-	const sh = Math.min(canvas.height, Math.ceil(y + height + pad)) - sy;
+	// Upright cards sample their own box; tilted ones a circle around it.
+	const left = rotationDeg ? cx - reach : x;
+	const top = rotationDeg ? cy - reach : y;
+	const right = rotationDeg ? cx + reach : x + width;
+	const bottom = rotationDeg ? cy + reach : y + height;
+	const sx = Math.max(0, Math.floor(left - pad));
+	const sy = Math.max(0, Math.floor(top - pad));
+	const sw = Math.min(canvas.width, Math.ceil(right + pad)) - sx;
+	const sh = Math.min(canvas.height, Math.ceil(bottom + pad)) - sy;
 	const buffer = blurPx > 0 ? getGlassBuffer() : null;
 	let haveBackdrop = false;
 	if (buffer && sw > 0 && sh > 0) {
@@ -327,7 +368,17 @@ export function drawGlassPanel(
 
 	if (haveBackdrop && buffer) {
 		ctx.filter = `blur(${blurPx}px) saturate(180%)`;
-		ctx.drawImage(buffer, sx, sy);
+		if (rotationDeg) {
+			// Undo the card's tilt just for the backdrop so the scene behind stays straight.
+			ctx.save();
+			ctx.translate(cx, cy);
+			ctx.rotate((-rotationDeg * Math.PI) / 180);
+			ctx.translate(-cx, -cy);
+			ctx.drawImage(buffer, sx, sy);
+			ctx.restore();
+		} else {
+			ctx.drawImage(buffer, sx, sy);
+		}
 		ctx.filter = "none";
 	}
 
@@ -402,11 +453,13 @@ export function getAnimationPreviewStyle(
 	state: PopupAnimationState,
 	width: number,
 	height: number,
+	/** The pop-up's own tilt in degrees, kept even when it isn't animating. */
+	tilt = 0,
 ) {
-	if (state === STILL) return undefined;
+	if (state === STILL && tilt === 0) return undefined;
 	return {
 		opacity: state.alpha,
-		transform: `translate(${state.offsetX * width}px, ${state.offsetY * height}px) scale(${state.scale})`,
+		transform: `translate(${state.offsetX * width}px, ${state.offsetY * height}px) rotate(${tilt + state.rotate}deg) scale(${state.scale})`,
 		transformOrigin: "center",
 	} as const;
 }

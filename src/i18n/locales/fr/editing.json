@@ -264,5 +264,11 @@
 	"makeYourOwnHint": "Les PNG à fond transparent rendent très bien. Vous pouvez aussi glisser des images ici. Stylisez une carte vierge puis cliquez sur « Enregistrer ce design » dans ses réglages pour la garder.",
 	"myPopups": "Mes pop-ups",
 	"myPopupTooBig": "Ajoutée à la vidéo, mais trop lourde pour être gardée dans Mes pop-ups.",
-	"myPopupNotImage": "Ce fichier n'est pas une image utilisable par Zoomy."
+	"myPopupNotImage": "Ce fichier n'est pas une image utilisable par Zoomy.",
+	"popupRotate": "Incliner la pop-up",
+	"popupTilt": "Inclinaison",
+	"popupTiltAngle": "Angle",
+	"popupTiltReset": "Redresser",
+	"popupTiltHint": "Ou faites glisser la poignée ronde au-dessus de la pop-up. Maintenez Maj pour des pas de 15°.",
+	"animSpin": "Tourne et apparaît"
 }

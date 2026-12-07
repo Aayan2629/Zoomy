@@ -8,6 +8,7 @@ import {
 	getPopupAnimation,
 	isRichCard,
 	resolveGlass,
+	STILL,
 } from "@/lib/exporter/glassCard";
 import {
 	APPLE_FONT_STACK,
@@ -61,6 +62,8 @@ interface AnnotationOverlayProps {
 	snapTargets?: Rect[];
 	/** Zoomy: commits a new arrow angle from the on-canvas rotate handle. */
 	onFigureDataChange?: (id: string, figureData: FigureData) => void;
+	/** Zoomy: commits a pop-up's new tilt from the on-canvas rotate handle. */
+	onStyleChange?: (id: string, style: Partial<AnnotationRegion["style"]>) => void;
 }
 
 /** Zoomy snap guides: how close (screen px) before a pop-up snaps to a line. */
@@ -128,6 +131,7 @@ export function AnnotationOverlay({
 	timeMs,
 	snapTargets = [],
 	onFigureDataChange,
+	onStyleChange,
 }: AnnotationOverlayProps) {
 	// Zoomy rotate handle: the angle shown while dragging, committed on release.
 	const [liveRotation, setLiveRotation] = useState<number | null>(null);
@@ -136,8 +140,13 @@ export function AnnotationOverlay({
 			? { ...annotation.figureData, rotation: liveRotation }
 			: annotation.figureData;
 
+	// Arrows turn via figureData (0..359); text and image pop-ups tilt via style.rotation (-180..180).
+	const isArrow = annotation.type === "figure";
+	const canTilt = annotation.type === "text" || annotation.type === "image";
+	const popupTilt = canTilt ? (liveRotation ?? annotation.style?.rotation ?? 0) : 0;
 	const startRotateDrag = (event: React.PointerEvent<HTMLDivElement>) => {
-		if (!annotation.figureData || !onFigureDataChange) return;
+		if (isArrow ? !annotation.figureData || !onFigureDataChange : !canTilt || !onStyleChange)
+			return;
 		event.preventDefault();
 		event.stopPropagation();
 		const box = rndRef.current?.getSelfElement()?.getBoundingClientRect();
@@ -146,14 +155,18 @@ export function AnnotationOverlay({
 		const cy = box.top + box.height / 2;
 		const pointerAngle = (x: number, y: number) => (Math.atan2(y - cy, x - cx) * 180) / Math.PI;
 		const startPointer = pointerAngle(event.clientX, event.clientY);
-		const startAngle = getArrowAngle(annotation.figureData);
+		const startAngle = isArrow
+			? getArrowAngle(annotation.figureData)
+			: (annotation.style?.rotation ?? 0);
 		const handle = event.currentTarget;
 		handle.setPointerCapture(event.pointerId);
 		let latest = startAngle;
 		const onMove = (move: PointerEvent) => {
 			let next = startAngle + (pointerAngle(move.clientX, move.clientY) - startPointer);
 			if (move.shiftKey) next = Math.round(next / 15) * 15; // Shift = 15° steps
-			latest = ((Math.round(next) % 360) + 360) % 360;
+			const wrapped = ((Math.round(next) % 360) + 360) % 360;
+			// Pop-ups read more naturally as -180..180 (e.g. -10° for a slight left tilt).
+			latest = isArrow ? wrapped : wrapped > 180 ? wrapped - 360 : wrapped;
 			setLiveRotation(latest);
 		};
 		const onUp = () => {
@@ -161,8 +174,11 @@ export function AnnotationOverlay({
 			handle.removeEventListener("pointerup", onUp);
 			handle.removeEventListener("pointercancel", onUp);
 			setLiveRotation(null);
-			if (annotation.figureData && latest !== startAngle) {
-				onFigureDataChange(annotation.id, { ...annotation.figureData, rotation: latest });
+			if (latest === startAngle) return;
+			if (isArrow && annotation.figureData) {
+				onFigureDataChange?.(annotation.id, { ...annotation.figureData, rotation: latest });
+			} else if (canTilt) {
+				onStyleChange?.(annotation.id, { rotation: latest === 0 ? undefined : latest });
 			}
 		};
 		handle.addEventListener("pointermove", onMove);
@@ -223,10 +239,13 @@ export function AnnotationOverlay({
 		: undefined;
 	// Zoomy in/out animation, driven by the playhead. Skipped while the pop-up is
 	// selected, so the box never slides away from its drag/resize handles.
-	const animationStyle =
-		timeMs === undefined || isSelected
-			? undefined
-			: getAnimationPreviewStyle(getPopupAnimation(annotation, timeMs), width, height);
+	// The tilt always shows (even while selected); only the in/out motion pauses.
+	const animationStyle = getAnimationPreviewStyle(
+		timeMs === undefined || isSelected ? STILL : getPopupAnimation(annotation, timeMs),
+		width,
+		height,
+		popupTilt,
+	);
 
 	// The frame (recording area) in screen px, for snap guides.
 	const frameRect = {
@@ -730,7 +749,7 @@ export function AnnotationOverlay({
 				{renderContent()}
 			</div>
 			{/* Zoomy rotate handle for arrows: drag the circle to turn the arrow. */}
-			{annotation.type === "figure" && isSelected && onFigureDataChange && (
+			{isSelected && ((isArrow && onFigureDataChange) || (canTilt && onStyleChange)) && (
 				<div
 					className="pointer-events-none absolute left-1/2 flex -translate-x-1/2 flex-col items-center"
 					style={{ top: -36 }}
@@ -739,11 +758,15 @@ export function AnnotationOverlay({
 						data-rotate-handle
 						role="slider"
 						tabIndex={-1}
-						aria-label={te("arrowRotate", "Rotate arrow")}
-						aria-valuemin={0}
-						aria-valuemax={359}
-						aria-valuenow={getArrowAngle(figure)}
-						title={`${getArrowAngle(figure)}°`}
+						aria-label={
+							isArrow
+								? te("arrowRotate", "Rotate arrow")
+								: te("popupRotate", "Tilt pop-up")
+						}
+						aria-valuemin={isArrow ? 0 : -180}
+						aria-valuemax={isArrow ? 359 : 180}
+						aria-valuenow={isArrow ? getArrowAngle(figure) : popupTilt}
+						title={`${isArrow ? getArrowAngle(figure) : popupTilt}°`}
 						onPointerDown={startRotateDrag}
 						onClick={(event) => event.stopPropagation()}
 						className="pointer-events-auto flex size-[22px] cursor-grab items-center justify-center rounded-full border-2 border-[#2563EB] bg-white text-[#2563EB] shadow active:cursor-grabbing"

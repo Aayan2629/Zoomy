@@ -264,5 +264,11 @@
 	"makeYourOwnHint": "Ảnh PNG nền trong suốt sẽ đẹp nhất. Bạn cũng có thể kéo ảnh vào đây. Chỉnh kiểu một thẻ trống rồi nhấn “Lưu mẫu này” trong cài đặt để giữ lại.",
 	"myPopups": "Pop-up của tôi",
 	"myPopupTooBig": "Đã thêm vào video, nhưng ảnh quá lớn để lưu vào Pop-up của tôi.",
-	"myPopupNotImage": "Tệp này không phải ảnh Zoomy dùng được."
+	"myPopupNotImage": "Tệp này không phải ảnh Zoomy dùng được.",
+	"popupRotate": "Nghiêng pop-up",
+	"popupTilt": "Độ nghiêng",
+	"popupTiltAngle": "Góc",
+	"popupTiltReset": "Làm thẳng",
+	"popupTiltHint": "Hoặc kéo tay cầm tròn phía trên pop-up. Giữ Shift để xoay từng bước 15°.",
+	"animSpin": "Xoay bật"
 }

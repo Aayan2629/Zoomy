@@ -78,6 +78,7 @@ export type PlaybackViewInput = Pick<
 	| "onAnnotationPositionChange"
 	| "onAnnotationSizeChange"
 	| "onAnnotationFigureDataChange"
+	| "onAnnotationStyleChange"
 	| "onAnnotationContentChange"
 	| "onAnnotationDelete"
 	| "attachVideo"
@@ -129,6 +130,7 @@ export function PlaybackView(input: PlaybackViewInput) {
 		onAnnotationPositionChange,
 		onAnnotationSizeChange,
 		onAnnotationFigureDataChange,
+		onAnnotationStyleChange,
 		onAnnotationContentChange,
 		onAnnotationDelete,
 		attachVideo,
@@ -330,6 +332,7 @@ export function PlaybackView(input: PlaybackViewInput) {
 									onAnnotationPositionChange={onAnnotationPositionChange}
 									onAnnotationSizeChange={onAnnotationSizeChange}
 									onAnnotationFigureDataChange={onAnnotationFigureDataChange}
+									onAnnotationStyleChange={onAnnotationStyleChange}
 									onAnnotationContentChange={onAnnotationContentChange}
 									onAnnotationDelete={onAnnotationDelete}
 								/>

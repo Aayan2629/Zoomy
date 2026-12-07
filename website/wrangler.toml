@@ -1,0 +1,18 @@
+# wrangler.toml: settings for deploying the Zoomy website as a Cloudflare Worker.
+
+name = "zoomy"                       # the Worker name: the site lives at zoomy.<your-subdomain>.workers.dev
+main = "src/worker.js"               # the code that handles the sign-up form
+compatibility_date = "2026-11-01"
+
+# The website files (index.html + sfx/). Cloudflare serves these directly.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+# The sign-up database. Create it once with:
+#   npx wrangler d1 create zoomy-signups
+# then paste the database_id it prints below.
+[[d1_databases]]
+binding = "DB"                       # the name the code uses: env.DB
+database_name = "zoomy-signups"
+database_id = "8543afca-8036-4435-b8c5-177db195634e"

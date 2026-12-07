@@ -264,5 +264,11 @@
 	"makeYourOwnHint": "背景が透明な PNG がおすすめです。ここに画像をドラッグすることもできます。空のカードを整えたら、設定の「このデザインを保存」で保存できます。",
 	"myPopups": "マイポップアップ",
 	"myPopupTooBig": "動画には追加しましたが、大きすぎてマイポップアップには保存できません。",
-	"myPopupNotImage": "このファイルは Zoomy で使える画像ではありません。"
+	"myPopupNotImage": "このファイルは Zoomy で使える画像ではありません。",
+	"popupRotate": "ポップアップを傾ける",
+	"popupTilt": "傾き",
+	"popupTiltAngle": "角度",
+	"popupTiltReset": "まっすぐにする",
+	"popupTiltHint": "ポップアップの上の丸いハンドルをドラッグしても変えられます。Shift を押すと 15° 刻みになります。",
+	"animSpin": "回転ポップ"
 }

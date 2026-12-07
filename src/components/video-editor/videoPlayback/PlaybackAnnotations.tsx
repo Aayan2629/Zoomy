@@ -15,6 +15,7 @@ type Props = Pick<
 	| "onAnnotationPositionChange"
 	| "onAnnotationSizeChange"
 	| "onAnnotationFigureDataChange"
+	| "onAnnotationStyleChange"
 	| "onAnnotationContentChange"
 	| "onAnnotationDelete"
 >;
@@ -30,6 +31,7 @@ export function PlaybackAnnotations({
 	onAnnotationPositionChange,
 	onAnnotationSizeChange,
 	onAnnotationFigureDataChange,
+	onAnnotationStyleChange,
 	onAnnotationContentChange,
 	onAnnotationDelete,
 }: Props) {
@@ -139,6 +141,7 @@ export function PlaybackAnnotations({
 			onPositionChange={(id, position) => onAnnotationPositionChange?.(id, position)}
 			onSizeChange={(id, size) => onAnnotationSizeChange?.(id, size)}
 			onFigureDataChange={onAnnotationFigureDataChange}
+			onStyleChange={onAnnotationStyleChange}
 			onClick={handleAnnotationClick}
 			onContentChange={onAnnotationContentChange}
 			onDelete={onAnnotationDelete}

@@ -264,5 +264,11 @@
 	"makeYourOwnHint": "PNGs with see-through backgrounds work great. You can also drag images in here. Style a blank card, then press “Save this design” in its settings to keep it.",
 	"myPopups": "My pop-ups",
 	"myPopupTooBig": "Added to your video, but too big to keep in My pop-ups.",
-	"myPopupNotImage": "That file isn't an image Zoomy can use."
+	"myPopupNotImage": "That file isn't an image Zoomy can use.",
+	"popupRotate": "Tilt pop-up",
+	"popupTilt": "Tilt",
+	"popupTiltAngle": "Angle",
+	"popupTiltReset": "Straighten",
+	"popupTiltHint": "Or drag the round handle above the pop-up. Hold Shift for 15° steps.",
+	"animSpin": "Spin pop"
 }

@@ -98,6 +98,8 @@ export interface VideoPlaybackProps {
 	onAnnotationSizeChange?: (id: string, size: { width: number; height: number }) => void;
 	/** Zoomy: rotate handle on arrows commits the new angle through this. */
 	onAnnotationFigureDataChange?: (id: string, figureData: FigureData) => void;
+	/** Zoomy: rotate handle on pop-ups commits the new tilt through this. */
+	onAnnotationStyleChange?: (id: string, style: Partial<AnnotationRegion["style"]>) => void;
 	onAnnotationContentChange?: (id: string, content: string) => void;
 	onAnnotationDelete?: (id: string) => void;
 	cursorTelemetry?: CursorTelemetryPoint[];

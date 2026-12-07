@@ -264,5 +264,11 @@
 	"makeYourOwnHint": "PNG's met een doorzichtige achtergrond werken top. Je kunt afbeeldingen ook hierheen slepen. Geef een lege kaart een stijl en klik in de instellingen op ‘Dit ontwerp opslaan’ om hem te bewaren.",
 	"myPopups": "Mijn pop-ups",
 	"myPopupTooBig": "Toegevoegd aan je video, maar te groot om in Mijn pop-ups te bewaren.",
-	"myPopupNotImage": "Dat bestand is geen afbeelding die Zoomy kan gebruiken."
+	"myPopupNotImage": "Dat bestand is geen afbeelding die Zoomy kan gebruiken.",
+	"popupRotate": "Pop-up kantelen",
+	"popupTilt": "Kanteling",
+	"popupTiltAngle": "Hoek",
+	"popupTiltReset": "Rechtzetten",
+	"popupTiltHint": "Of sleep het ronde handvat boven de pop-up. Houd Shift ingedrukt voor stappen van 15°.",
+	"animSpin": "Draai-pop"
 }

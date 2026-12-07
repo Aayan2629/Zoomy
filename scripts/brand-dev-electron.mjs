@@ -3,9 +3,11 @@
  * Zoomy: make `npm run dev` show "Zoomy" (name + icon) instead of "Electron".
  *
  * In dev, the app runs inside node_modules/electron's own Electron.app, so
- * macOS shows that bundle's name and icon in the menu bar and Dock. This
- * script renames that bundle to Zoomy, swaps in our icon, and re-signs it
- * (ad hoc) so macOS still launches it. Packaged builds aren't affected.
+ * macOS shows that bundle's name and icon in the menu bar and Dock. The Dock
+ * label comes from the bundle's *folder* name, so this script renames
+ * Electron.app to Zoomy.app (and tells the electron package where it went),
+ * sets the name inside it, swaps in our icon, and re-signs it (ad hoc) so
+ * macOS still launches it. Packaged builds aren't affected.
  *
  * Safe to run every time: it does nothing when already branded, does nothing
  * off macOS, and only warns (never fails `npm run dev`) if something goes wrong.
@@ -13,7 +15,15 @@
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, readFileSync, utimesSync } from "node:fs";
+import {
+	copyFileSync,
+	existsSync,
+	readFileSync,
+	renameSync,
+	rmSync,
+	utimesSync,
+	writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,8 +42,22 @@ function main() {
 	if (process.platform !== "darwin") return;
 
 	// require("electron") from Node gives the path to the Electron binary.
-	const binary = createRequire(import.meta.url)("electron");
-	const appBundle = binary.slice(0, binary.indexOf(".app") + 4);
+	const require = createRequire(import.meta.url);
+	const binary = require("electron");
+	let appBundle = binary.slice(0, binary.indexOf(".app") + 4);
+	const distDir = path.dirname(appBundle);
+	const electronPkgDir = path.dirname(require.resolve("electron/package.json"));
+
+	// 1) Folder name drives the Dock label: Electron.app -> Zoomy.app.
+	const target = path.join(distDir, `${NAME}.app`);
+	if (path.basename(appBundle) !== `${NAME}.app` && existsSync(appBundle)) {
+		if (existsSync(target)) rmSync(target, { recursive: true, force: true });
+		renameSync(appBundle, target);
+		// electron/index.js reads path.txt to find the binary.
+		writeFileSync(path.join(electronPkgDir, "path.txt"), `${NAME}.app/Contents/MacOS/Electron`);
+		appBundle = target;
+		console.log(`[zoomy] Renamed the dev app bundle to ${NAME}.app.`);
+	}
 	const plist = path.join(appBundle, "Contents", "Info.plist");
 	if (!existsSync(plist) || !existsSync(ourIcon)) return;
 
@@ -65,9 +89,17 @@ function main() {
 	copyFileSync(ourIcon, bundleIcon);
 	// Editing the bundle breaks Electron's signature; re-sign it ad hoc so it still opens.
 	run("codesign", ["--force", "--deep", "--sign", "-", appBundle]);
-	// Nudge Finder/Dock to pick up the new icon.
+	// Nudge Finder/Dock to pick up the new name and icon.
 	const now = new Date();
 	utimesSync(appBundle, now, now);
+	try {
+		run(
+			"/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister",
+			["-f", appBundle],
+		);
+	} catch {
+		// Optional: macOS picks it up on its own eventually.
+	}
 	console.log(`[zoomy] Dev app renamed to ${NAME} with the Zoomy icon.`);
 }
 

@@ -8,6 +8,7 @@ import {
 	applyAnimationToRect,
 	drawGlassPanel,
 	getPopupAnimation,
+	getPopupTilt,
 	isRichCard,
 	needsFrameComposite,
 	resolveGlass,
@@ -196,18 +197,37 @@ export async function renderAnnotations(
 		const { x, y, width, height } = rect;
 		const effectiveScaleFactor =
 			scaleFactor * (pinned ? 1 : (sceneTransform?.scale ?? 1)) * anim.scale;
-		// Only touch canvas state for pop-ups that are mid-animation.
-		const animating = anim.alpha < 1;
+		// Zoomy: the pop-up's own tilt plus any turn from its animation ("spin").
+		const turn = getPopupTilt(annotation) + anim.rotate;
+		const turned = Math.abs(turn) > 0.01;
+		// Only touch canvas state for pop-ups that are mid-animation or tilted.
+		const animating = anim.alpha < 1 || turned;
 		if (animating) {
 			ctx.save();
 			ctx.globalAlpha *= anim.alpha;
+			if (turned) {
+				const cx = x + width / 2;
+				const cy = y + height / 2;
+				ctx.translate(cx, cy);
+				ctx.rotate((turn * Math.PI) / 180);
+				ctx.translate(-cx, -cy);
+			}
 		}
 
 		switch (annotation.type) {
 			case "text": {
 				const glass = resolveGlass(annotation.style);
 				if (glass) {
-					drawGlassPanel(ctx, glass, x, y, width, height, effectiveScaleFactor);
+					drawGlassPanel(
+						ctx,
+						glass,
+						x,
+						y,
+						width,
+						height,
+						effectiveScaleFactor,
+						turned ? turn : 0,
+					);
 				}
 				if (annotation.style.cardLayout === "apple") {
 					renderAppleCard(ctx, annotation, x, y, width, height, effectiveScaleFactor);

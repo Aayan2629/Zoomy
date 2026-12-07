@@ -79,3 +79,8 @@ aside-react/extracted/
 # Local screenshot-generation harnesses; keep private paths out of source PRs.
 tests/ui/hero-frame.capture.spec.ts
 tests/ui/hero-capture.config.ts
+
+Zoomy-mac-arm64.dmg
+zoomy-log.txt
+website/_to_delete/
+website/.wrangler/

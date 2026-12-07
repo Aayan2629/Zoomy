@@ -488,6 +488,7 @@ export function PopupDesignSettings({
 								<SelectItem value="spring">
 									{te("animSpring", "Apple spring")}
 								</SelectItem>
+								<SelectItem value="spin">{te("animSpin", "Spin pop")}</SelectItem>
 							</SelectContent>
 						</Select>
 						<Select
@@ -495,7 +496,8 @@ export function PopupDesignSettings({
 							disabled={
 								animation !== "slide" &&
 								animation !== "bounce" &&
-								animation !== "spring"
+								animation !== "spring" &&
+								animation !== "spin"
 							}
 							onValueChange={(value) =>
 								onStyleChange({ animationFrom: value as PopupAnimationFrom })
@@ -535,6 +537,41 @@ export function PopupDesignSettings({
 							onChange={(v) => onStyleChange({ animationMs: v })}
 						/>
 					)}
+				</Section>
+			)}
+
+			{/* ---------------- Tilt (text and images; arrows have their own Angle) ---------------- */}
+			{(annotation.type === "text" || annotation.type === "image") && (
+				<Section title={te("popupTilt", "Tilt")}>
+					<div className="flex items-center gap-2">
+						<div className="flex-1">
+							<SliderRow
+								label={te("popupTiltAngle", "Angle")}
+								value={style.rotation ?? 0}
+								min={-180}
+								max={180}
+								format={(v) => `${Math.round(v)}°`}
+								onChange={(v) =>
+									onStyleChange({ rotation: v === 0 ? undefined : v })
+								}
+							/>
+						</div>
+						<Button
+							variant="secondary"
+							size="sm"
+							className="mt-5"
+							disabled={!style.rotation}
+							onClick={() => onStyleChange({ rotation: undefined })}
+						>
+							{te("popupTiltReset", "Straighten")}
+						</Button>
+					</div>
+					<p className="text-xs text-muted-foreground">
+						{te(
+							"popupTiltHint",
+							"Or drag the round handle above the pop-up. Hold Shift for 15° steps.",
+						)}
+					</p>
 				</Section>
 			)}
 

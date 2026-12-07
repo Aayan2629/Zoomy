@@ -120,3 +120,27 @@ describe("apple spring", () => {
 		expect(early.offsetX).toBe(0);
 	});
 });
+
+describe("tilt and spin", () => {
+	it("spin starts turned and small, then settles straight at full size", async () => {
+		const { getPopupAnimation } = await import("./glassCard");
+		const a = card(70);
+		a.style = { ...a.style, animation: "spin" };
+		const start = getPopupAnimation(a, 1000);
+		expect(Math.abs(start.rotate)).toBeGreaterThan(90);
+		expect(start.scale).toBeLessThan(0.5);
+		const settled = getPopupAnimation(a, 3000);
+		expect(settled.rotate).toBeCloseTo(0);
+		expect(settled.scale).toBeCloseTo(1);
+		expect(settled.alpha).toBe(1);
+	});
+
+	it("tilted pop-ups are redrawn per frame; arrows keep their own angle", async () => {
+		const { getPopupTilt, needsFrameComposite } = await import("./glassCard");
+		const plain = card(10, undefined);
+		plain.style = { ...DEFAULT_ANNOTATION_STYLE, rotation: -12 };
+		expect(getPopupTilt(plain)).toBe(-12);
+		expect(needsFrameComposite(plain)).toBe(true);
+		expect(getPopupTilt({ ...plain, type: "figure" })).toBe(0);
+	});
+});

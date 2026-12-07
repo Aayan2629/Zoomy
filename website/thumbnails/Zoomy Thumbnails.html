@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Zoomy thumbnails</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* SYSTEM
+   Size: 1200x630 (link preview). Key content kept inside the central 1000x530 so platforms that crop still show it.
+   Colour: night indigo #0c0f24 / #141838, mint #5eead4, violet #a78bfa, Zoomy red #ff3b6b for arrows, frosted white glass.
+   Type: Unbounded 800 for the name and headline (min 64px so it reads at phone size), Manrope for everything else.
+   Every pop-up drawn here is a real Zoomy design: glass notification, toast, sticky note, arrow, title card. */
+body{margin:0;background:#222;display:grid;gap:40px;padding:40px;justify-content:center;font-family:Manrope,sans-serif}
+.card{position:relative;width:1200px;height:630px;overflow:hidden;border-radius:0}
+.logo{display:block}
+.uni{font-family:Unbounded,sans-serif;font-weight:800;letter-spacing:-.035em;line-height:.98;margin:0}
+.glass{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 35%),linear-gradient(180deg,rgba(246,246,248,.82),rgba(246,246,248,.7));backdrop-filter:blur(22px) saturate(1.8);box-shadow:0 0 0 1px rgba(0,0,0,.08),inset 1.5px 1.5px 0 rgba(255,255,255,.9),0 24px 60px -14px rgba(0,0,0,.55)}
+.note{display:flex;gap:16px;align-items:center;padding:18px 22px;border-radius:26px;color:#1d1d1f;font:500 20px/1.3 -apple-system,"SF Pro Text",Manrope,sans-serif}
+.note .ic{flex:none;width:52px;height:52px;border-radius:12px;background:linear-gradient(160deg,#7c7af0,#4c4ad0);display:grid;place-items:center;color:#fff;font:800 26px Manrope}
+.note .h{display:flex;justify-content:space-between;gap:20px;font-weight:700}.note .h small{font-weight:500;color:#6e6e73}
+.note p{margin:0;color:#3a3a3c}
+.cur{filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))}
+
+/* ---------- A: hero shot ---------- */
+.a{background:radial-gradient(55% 75% at 78% 45%,rgba(167,139,250,.35),transparent 70%),radial-gradient(45% 60% at 10% 10%,rgba(94,234,212,.16),transparent 70%),#0c0f24;color:#eef0ff}
+.a .left{position:absolute;left:84px;top:84px;width:520px}
+.a .brand{display:flex;align-items:center;gap:16px;font:800 34px Unbounded,sans-serif;letter-spacing:-.02em}
+.a .brand .logo{width:72px;height:72px}
+.a h1{font-size:74px;margin-top:46px}
+.a .sub{margin-top:26px;font:600 25px Manrope;color:#a9aed6}
+.a .free{display:inline-block;margin-top:26px;padding:12px 22px;border-radius:999px;background:linear-gradient(180deg,#8ff5e4,#4fd9c3);color:#06201c;font:800 22px Manrope}
+.a .shot{position:absolute;left:630px;top:110px;width:540px;height:440px;border-radius:22px;overflow:hidden;transform:rotate(-5deg);background:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.15),0 50px 100px -30px rgba(0,0,0,.9)}
+.app{position:absolute;inset:0;padding:36px 40px;font:500 22px/1.4 -apple-system,"SF Pro Text",Manrope,sans-serif;color:#1d1d1f;background:#fff}
+.app .row{display:flex;justify-content:space-between;color:#6e6e73;padding:10px 0;border-bottom:1.5px solid #efeff3}
+.app .tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:18px;font-weight:800;font-size:38px;letter-spacing:-.02em}
+.app .btn{display:inline-flex;margin-top:30px;padding:14px 26px;border-radius:14px;background:#34c759;color:#fff;font-weight:700;font-size:24px}
+.a .note{position:absolute;left:740px;top:34px;width:400px;transform:rotate(3deg)}
+.a .arrow{position:absolute;left:575px;top:395px;width:140px}
+.a .cur{position:absolute;left:840px;top:455px;width:40px}
+.ring{position:absolute;border-radius:50%;border:5px solid #5eead4}
+
+/* ---------- B: in the frame ---------- */
+.b{background:#0c0f24;color:#eef0ff}
+.b::before{content:"";position:absolute;inset:0;background:radial-gradient(40% 60% at 72% 50%,rgba(94,234,212,.22),transparent 70%)}
+.b .left{position:absolute;left:84px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;width:470px}
+.b .logo{width:96px;height:96px;margin-bottom:30px}
+.b h1{font-size:116px}
+.b .sub{margin-top:22px;font:700 34px/1.25 Manrope;color:#c9cdf5}
+.b .vf{position:absolute;left:600px;top:75px;width:520px;height:480px}
+.b .scr{position:absolute;inset:34px;border-radius:24px;overflow:hidden;background:#f7f7fa}
+.b .scr .tot{position:absolute;left:40px;top:44px;font:800 30px -apple-system,"SF Pro Text",Manrope;color:#1d1d1f;letter-spacing:-.02em}
+.b .scr .tot small{display:block;font-size:20px;font-weight:600;color:#8e8e93;letter-spacing:0}
+.b .scr .big{position:absolute;left:40px;top:205px;padding:26px 44px;border-radius:22px;background:#5856d6;color:#fff;font:700 40px -apple-system,"SF Pro Text",Manrope;box-shadow:0 10px 30px -8px rgba(88,86,214,.6)}
+.b .vf svg.corners{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.b .ring{left:285px;top:262px;width:130px;height:130px;translate:-50% -50%}
+.b .ring.r2{width:200px;height:200px;opacity:.4}
+.b .cur{position:absolute;left:280px;top:258px;width:58px}
+.b .note{position:absolute;left:770px;top:24px;width:400px;transform:rotate(5deg)}
+.b .zoom{position:absolute;left:640px;bottom:40px;padding:10px 20px;border-radius:999px;background:rgba(94,234,212,.18);box-shadow:inset 0 0 0 2px rgba(94,234,212,.6);color:#a7f3e6;font:800 22px Manrope}
+
+/* ---------- C: pop-up burst ---------- */
+.c{background:radial-gradient(60% 80% at 10% 100%,#f6a25b,transparent 62%),radial-gradient(55% 75% at 95% 0%,#6d7bff,transparent 62%),linear-gradient(155deg,#26357f,#6a46c4 55%,#e7835f);color:#fff}
+.c .mid{position:absolute;left:50%;top:50%;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;gap:18px}
+.c .mid .logo{width:200px;height:200px;filter:drop-shadow(0 30px 50px rgba(20,10,60,.6))}
+.c h1{font-size:104px;text-shadow:0 6px 30px rgba(20,10,60,.45)}
+.c .tag{font:800 28px Manrope;padding:10px 24px;border-radius:999px;background:rgba(12,15,36,.55);backdrop-filter:blur(10px)}
+.c .p{position:absolute}
+.c .n1{left:40px;top:44px;width:360px;transform:rotate(-7deg)}
+.toast{padding:16px 24px;border-radius:16px;background:rgba(20,20,26,.82);color:#fff;font:700 22px Manrope;box-shadow:0 20px 40px -12px rgba(0,0,0,.6);display:flex;gap:12px;align-items:center}
+.toast i{width:26px;height:26px;border-radius:50%;background:#34c759;display:grid;place-items:center;font-style:normal;font-size:16px}
+.c .t1{right:56px;top:60px;transform:rotate(6deg)}
+.sticky{width:190px;padding:20px 22px 26px;background:linear-gradient(180deg,#ffe58a,#ffd24d);color:#3d2e00;font:800 26px/1.15 Manrope;box-shadow:0 18px 30px -12px rgba(0,0,0,.5);border-radius:4px}
+.c .s1{left:70px;bottom:56px;transform:rotate(8deg)}
+.title{padding:18px 30px;border-radius:20px;color:#062a24;font:800 30px Unbounded,sans-serif;letter-spacing:-.02em;background:linear-gradient(180deg,rgba(94,234,212,.78),rgba(94,234,212,.62))}
+.c .ti{right:70px;bottom:70px;transform:rotate(-6deg)}
+.wave{display:flex;gap:10px;align-items:center;padding:12px 20px;border-radius:999px;background:rgba(12,15,36,.6);font:800 20px Manrope}
+.wave b{display:flex;gap:4px;align-items:center;height:28px}.wave b i{width:5px;border-radius:3px;background:#ffd166}
+.c .w1{left:330px;top:250px;transform:rotate(-10deg)}
+.c .w1{left:110px;top:300px}
+.c .ar{position:absolute;right:230px;top:215px;width:150px;transform:scaleX(-1) rotate(-15deg)}
+.c .zm{position:absolute;right:120px;top:330px;transform:rotate(9deg)}
+</style></head><body>
+
+<!-- A: hero shot -->
+<section class="card a" id="a">
+  <div class="left">
+    <div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="100 100 824 824" class="logo"><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0F172A"/><stop offset="1" stop-color="#1E1B4B"/></linearGradient><linearGradient id="br" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5EEAD4"/><stop offset="1" stop-color="#A855F7"/></linearGradient><radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#818CF8" stop-opacity="0.4"/><stop offset="1" stop-color="#818CF8" stop-opacity="0"/></radialGradient><filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000" flood-opacity="0.5"/></filter><linearGradient id="card" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ffffff"/></linearGradient></defs><rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/><circle cx="512" cy="480" r="320" fill="url(#glow)"/><rect x="100" y="100" width="824" height="824" rx="186" fill="none" stroke="#fff" stroke-opacity="0.12" stroke-width="4"/><g fill="none" stroke="url(#br)" stroke-width="54" stroke-linecap="round" stroke-linejoin="round" opacity="1">
+<path d="M262 392 V312 Q262 262 312 262 H392"/>
+<path d="M632 262 H712 Q762 262 762 312 V392"/>
+<path d="M762 632 V712 Q762 762 712 762 H632"/>
+<path d="M392 762 H312 Q262 762 262 712 V632"/></g><g filter="url(#sh)"><rect x="330" y="360" width="364" height="190" rx="48" fill="#fff" fill-opacity=".92"/><rect x="380" y="410" width="150" height="26" rx="13" fill="#6366F1"/><rect x="380" y="458" width="240" height="22" rx="11" fill="#94A3B8"/></g><circle cx="600" cy="560" r="46" fill="none" stroke="#C4B5FD" stroke-opacity=".55" stroke-width="12"/><circle cx="600" cy="560" r="82" fill="none" stroke="#C4B5FD" stroke-opacity=".25" stroke-width="10"/><g filter="url(#sh)" transform="translate(600 560) rotate(-12) scale(0.85)"><path d="M0 0 L0 200 L50 152 L86 232 L124 215 L88 136 L156 134 Z" fill="#fff" stroke="#1E1B4B" stroke-width="16.5" stroke-linejoin="round"/></g></svg>Zoomy</div>
+    <h1 class="uni">Screen recordings that pop.</h1>
+    <div class="sub">Auto zoom, pop-ups, arrows and sound.</div>
+    <div class="free">Free for Mac</div>
+  </div>
+  <div class="shot"><div class="app">
+    <div class="row"><span>Brand refresh</span><span>$1,200.00</span></div>
+    <div class="row"><span>Landing page design</span><span>$800.00</span></div>
+    <div class="row"><span>GST 10%</span><span>$224.00</span></div>
+    <div class="tot"><span>Total</span><span>$2,464.00</span></div>
+    <span class="btn">Sent ✓</span>
+  </div></div>
+  <svg class="arrow" viewBox="0 0 100 100"><path d="M6 78Q34 22 86 48M72 51L86 48L77 35" fill="none" stroke="#ff3b6b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div class="glass note"><span class="ic">L</span><div style="flex:1"><div class="h">Ledgerly <small>now</small></div><b>Invoice sent</b><p>Sam Lee will get $2,464.00.</p></div></div>
+  <svg class="cur" viewBox="0 0 160 240"><path d="M10 10L10 196L56 152L88 226L120 212L88 140L152 138Z" fill="#000" stroke="#fff" stroke-width="13" stroke-linejoin="round"/></svg>
+</section>
+
+<!-- B: in the frame -->
+<section class="card b" id="b">
+  <div class="left">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="100 100 824 824" class="logo"><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0F172A"/><stop offset="1" stop-color="#1E1B4B"/></linearGradient><linearGradient id="br" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5EEAD4"/><stop offset="1" stop-color="#A855F7"/></linearGradient><radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#818CF8" stop-opacity="0.4"/><stop offset="1" stop-color="#818CF8" stop-opacity="0"/></radialGradient><filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000" flood-opacity="0.5"/></filter><linearGradient id="card" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ffffff"/></linearGradient></defs><rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/><circle cx="512" cy="480" r="320" fill="url(#glow)"/><rect x="100" y="100" width="824" height="824" rx="186" fill="none" stroke="#fff" stroke-opacity="0.12" stroke-width="4"/><g fill="none" stroke="url(#br)" stroke-width="54" stroke-linecap="round" stroke-linejoin="round" opacity="1">
+<path d="M262 392 V312 Q262 262 312 262 H392"/>
+<path d="M632 262 H712 Q762 262 762 312 V392"/>
+<path d="M762 632 V712 Q762 762 712 762 H632"/>
+<path d="M392 762 H312 Q262 762 262 712 V632"/></g><g filter="url(#sh)"><rect x="330" y="360" width="364" height="190" rx="48" fill="#fff" fill-opacity=".92"/><rect x="380" y="410" width="150" height="26" rx="13" fill="#6366F1"/><rect x="380" y="458" width="240" height="22" rx="11" fill="#94A3B8"/></g><circle cx="600" cy="560" r="46" fill="none" stroke="#C4B5FD" stroke-opacity=".55" stroke-width="12"/><circle cx="600" cy="560" r="82" fill="none" stroke="#C4B5FD" stroke-opacity=".25" stroke-width="10"/><g filter="url(#sh)" transform="translate(600 560) rotate(-12) scale(0.85)"><path d="M0 0 L0 200 L50 152 L86 232 L124 215 L88 136 L156 134 Z" fill="#fff" stroke="#1E1B4B" stroke-width="16.5" stroke-linejoin="round"/></g></svg>
+    <h1 class="uni">Zoomy</h1>
+    <div class="sub">Screen recordings that zoom in on every click.</div>
+  </div>
+  <div class="vf">
+    <div class="scr">
+      <div class="tot"><small>Total</small>$2,464.00</div>
+      <span class="big">Send invoice</span>
+      <span class="ring r2"></span><span class="ring"></span>
+      <svg class="cur" viewBox="0 0 160 240"><path d="M10 10L10 196L56 152L88 226L120 212L88 140L152 138Z" fill="#000" stroke="#fff" stroke-width="13" stroke-linejoin="round"/></svg>
+    </div>
+    <svg class="corners" viewBox="0 0 520 480"><defs><linearGradient id="vfg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5EEAD4"/><stop offset="1" stop-color="#A855F7"/></linearGradient></defs>
+      <g fill="none" stroke="url(#vfg)" stroke-width="16" stroke-linecap="round"><path d="M8 110V48Q8 8 48 8H110M410 8H472Q512 8 512 48V110M512 370V432Q512 472 472 472H410M110 472H48Q8 472 8 432V370"/></g></svg>
+  </div>
+  <div class="glass note"><span class="ic">L</span><div style="flex:1"><div class="h">Ledgerly <small>now</small></div><b>Invoice sent</b><p>Sam Lee will get $2,464.00.</p></div></div>
+  <div class="zoom">Auto zoom 1.6×</div>
+</section>
+
+<!-- C: pop-up burst -->
+<section class="card c" id="c">
+  <div class="glass note p n1"><span class="ic">L</span><div style="flex:1"><div class="h">Ledgerly <small>now</small></div><b>Invoice sent</b></div></div>
+  <div class="toast p t1"><i>✓</i>Copied to clipboard</div>
+  <div class="sticky p s1">Click here first!</div>
+  <div class="title p ti">New feature</div>
+  <div class="wave p w1"><b><i style="height:10px"></i><i style="height:22px"></i><i style="height:28px"></i><i style="height:16px"></i><i style="height:24px"></i><i style="height:12px"></i></b>Whoosh</div>
+  <svg class="ar" viewBox="0 0 100 100"><path d="M6 78Q34 22 86 48M72 51L86 48L77 35" fill="none" stroke="#ff3b6b" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div class="mid"><svg xmlns="http://www.w3.org/2000/svg" viewBox="100 100 824 824" class="logo"><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0F172A"/><stop offset="1" stop-color="#1E1B4B"/></linearGradient><linearGradient id="br" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5EEAD4"/><stop offset="1" stop-color="#A855F7"/></linearGradient><radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#818CF8" stop-opacity="0.4"/><stop offset="1" stop-color="#818CF8" stop-opacity="0"/></radialGradient><filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000" flood-opacity="0.5"/></filter><linearGradient id="card" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ffffff"/></linearGradient></defs><rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/><circle cx="512" cy="480" r="320" fill="url(#glow)"/><rect x="100" y="100" width="824" height="824" rx="186" fill="none" stroke="#fff" stroke-opacity="0.12" stroke-width="4"/><g fill="none" stroke="url(#br)" stroke-width="54" stroke-linecap="round" stroke-linejoin="round" opacity="1">
+<path d="M262 392 V312 Q262 262 312 262 H392"/>
+<path d="M632 262 H712 Q762 262 762 312 V392"/>
+<path d="M762 632 V712 Q762 762 712 762 H632"/>
+<path d="M392 762 H312 Q262 762 262 712 V632"/></g><g filter="url(#sh)"><rect x="330" y="360" width="364" height="190" rx="48" fill="#fff" fill-opacity=".92"/><rect x="380" y="410" width="150" height="26" rx="13" fill="#6366F1"/><rect x="380" y="458" width="240" height="22" rx="11" fill="#94A3B8"/></g><circle cx="600" cy="560" r="46" fill="none" stroke="#C4B5FD" stroke-opacity=".55" stroke-width="12"/><circle cx="600" cy="560" r="82" fill="none" stroke="#C4B5FD" stroke-opacity=".25" stroke-width="10"/><g filter="url(#sh)" transform="translate(600 560) rotate(-12) scale(0.85)"><path d="M0 0 L0 200 L50 152 L86 232 L124 215 L88 136 L156 134 Z" fill="#fff" stroke="#1E1B4B" stroke-width="16.5" stroke-linejoin="round"/></g></svg><h1 class="uni">Zoomy</h1><div class="tag">Screen recordings that pop</div></div>
+</section>
+</body></html>

@@ -264,5 +264,11 @@
 	"makeYourOwnHint": "透明背景的 PNG 效果最好。也可以把图片拖到这里。给空白卡片设置样式后，在设置中点“保存此设计”即可保留。",
 	"myPopups": "我的弹窗",
 	"myPopupTooBig": "已添加到视频，但图片太大，无法保存到“我的弹窗”。",
-	"myPopupNotImage": "这个文件不是 Zoomy 能使用的图片。"
+	"myPopupNotImage": "这个文件不是 Zoomy 能使用的图片。",
+	"popupRotate": "倾斜弹窗",
+	"popupTilt": "倾斜",
+	"popupTiltAngle": "角度",
+	"popupTiltReset": "摆正",
+	"popupTiltHint": "也可以拖动弹窗上方的圆形手柄。按住 Shift 以 15° 为步进。",
+	"animSpin": "旋转弹出"
 }

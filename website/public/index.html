@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zoomy for Mac</title>
+<meta name="description" content="Zoomy is a free screen recorder for Mac that zooms in on every click and adds pop-ups, arrows and sound to your demos.">
+<meta name="theme-color" content="#0c0f24">
+<!-- Link preview (the picture + title that shows when someone shares the link in iMessage, WhatsApp, Discord, LinkedIn, X...) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Zoomy">
+<meta property="og:title" content="Zoomy: screen recordings that pop">
+<meta property="og:description" content="A free Mac screen recorder that zooms in on every click and adds pop-ups, arrows and sound to your demos.">
+<meta property="og:url" content="https://zoomy.buisaayan.workers.dev/">
+<meta property="og:image" content="https://zoomy.buisaayan.workers.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Zoomy logo and name beside a screen zoomed in on a Send invoice button, with a notification popping in">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Zoomy: screen recordings that pop">
+<meta name="twitter:description" content="A free Mac screen recorder that zooms in on every click and adds pop-ups, arrows and sound.">
+<meta name="twitter:image" content="https://zoomy.buisaayan.workers.dev/og.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='23' fill='%23141336'/%3E%3Cg fill='none' stroke='%235eead4' stroke-width='7' stroke-linecap='round'%3E%3Cpath d='M20 34V25q0-5 5-5h9M66 20h9q5 0 5 5v9M80 66v9q0 5-5 5h-9M34 80h-9q-5 0-5-5v-9'/%3E%3C/g%3E%3Crect x='30' y='37' width='40' height='21' rx='6' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, confident, made by a creator for creators.
+   IDEA: the page behaves like a Zoomy recording being edited: it plays, zooms, and pops.
+   PICTURE: a self-playing macOS window where a cursor clicks, the view zooms in, and glass pop-ups spring in, over a Zoomy timeline.
+   COLOUR and TYPE: the logo's night indigo, mint as the one sharp accent, violet as support, frosted white glass. Unbounded for headlines (wide, motion-y), Manrope for text.
+   LAYOUT: centred hero over the full-width demo, then a two-column playground, a sound board, a short feature list, three install steps. */
+:root{color-scheme:dark;--bg:#0c0f24;--bg2:#141838;--card:#181c42;--ink:#eef0ff;--ink2:#a9aed6;--ink3:#7d83b3;--mint:#5eead4;--violet:#a78bfa;--line:rgba(255,255,255,.09);--ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Manrope,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Unbounded,Manrope,sans-serif;font-weight:700;line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h2{font-size:clamp(30px,4.6vw,46px)}
+p{margin:0}a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(5vw,16px)}
+.band{padding:clamp(64px,9vw,120px) 0 0}
+.lede{color:var(--ink2);font-size:17px;max-width:56ch;margin-top:14px}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 26px;border-radius:999px;font:700 16px Manrope,sans-serif;text-decoration:none;border:0;cursor:pointer;transition:transform .2s var(--ease),box-shadow .2s var(--ease),background .2s}
+.btn:active{transform:scale(.97)}.btn svg{width:18px;height:18px;flex:none}
+.btn-main{position:relative;overflow:hidden;color:#06201c;background:linear-gradient(180deg,#8ff5e4,#4fd9c3);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 12px 34px -10px rgba(94,234,212,.7)}
+.btn-main::after{content:"";position:absolute;inset:0;transform:translateX(-120%);background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.6) 50%,transparent 70%);animation:sheen 5s var(--ease) 1.5s infinite}
+@keyframes sheen{0%{transform:translateX(-120%)}25%,100%{transform:translateX(120%)}}
+.btn-glass{color:var(--ink);background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px var(--line)}
+.btn-glass:hover{background:rgba(255,255,255,.12)}
+:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:rgba(12,15,36,.72);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);border-bottom:1px solid var(--line)}
+.top nav{display:flex;align-items:center;justify-content:space-between;gap:16px;height:64px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font:700 18px Unbounded,sans-serif;text-decoration:none}
+.brand svg{width:32px;height:32px}
+.links{display:flex;align-items:center;gap:22px;font-size:15px;color:var(--ink2)}
+.links a{text-decoration:none}.links a:hover{color:var(--ink)}
+.links .btn{min-height:40px;padding:0 18px;font-size:14px}
+@media(max-width:600px){.links .hide{display:none}}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="lg-br" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5EEAD4"/><stop offset="1" stop-color="#A855F7"/></linearGradient>
+  <linearGradient id="lg-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0F172A"/><stop offset="1" stop-color="#1E1B4B"/></linearGradient>
+  <symbol id="logo" viewBox="100 100 824 824">
+    <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#lg-bg)"/>
+    <g fill="none" stroke="url(#lg-br)" stroke-width="54" stroke-linecap="round"><path d="M262 342V312q0-50 50-50h80M632 262h80q50 0 50 50v30M762 682v30q0 50-50 50h-80M392 762h-80q-50 0-50-50v-30"/></g>
+    <rect x="330" y="360" width="364" height="190" rx="48" fill="#fff" fill-opacity=".93"/>
+    <rect x="380" y="410" width="150" height="26" rx="13" fill="#6366F1"/><rect x="380" y="458" width="240" height="22" rx="11" fill="#94A3B8"/>
+    <path transform="translate(600 560) rotate(-12) scale(.85)" d="M0 0L0 200L50 152L86 232L124 215L88 136L156 134Z" fill="#fff" stroke="#1E1B4B" stroke-width="16" stroke-linejoin="round"/>
+  </symbol>
+</defs></svg>
+<header class="top"><div class="wrap"><nav>
+  <a class="brand" href="#"><svg aria-hidden="true"><use href="#logo"/></svg>Zoomy</a>
+  <div class="links">
+    <a class="hide" href="#make">Pop-ups</a><a class="hide" href="#sounds">Sounds</a><a class="hide" href="#install">Install</a><a class="hide" href="#updates">Updates</a>
+    <a href="https://github.com/Aayan2629/Zoomy">GitHub</a>
+    <a class="btn btn-main" href="https://github.com/Aayan2629/Zoomy/releases/latest/download/Zoomy-mac-arm64.dmg">Download</a>
+  </div>
+</nav></div></header>
+
+<style>
+.hero{text-align:center;padding:clamp(48px,7vw,88px) 0 0;position:relative}
+.hero::before{content:"";position:absolute;inset:-120px 0 auto;height:620px;z-index:-1;pointer-events:none;background:radial-gradient(50% 60% at 30% 30%,rgba(94,234,212,.16),transparent 70%),radial-gradient(45% 55% at 72% 35%,rgba(167,139,250,.2),transparent 70%)}
+.hero h1{font-size:clamp(40px,7.4vw,88px);letter-spacing:-.035em;max-width:13ch;margin:0 auto}
+.hero .lede{margin:20px auto 0;font-size:clamp(17px,2vw,19px)}
+.cta{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:30px}
+.fine{margin-top:14px;font-size:14px;color:var(--ink3)}
+</style>
+<main>
+<section class="hero wrap">
+  <h1>Screen recordings that pop.</h1>
+  <p class="lede">Zoomy zooms in on every click and drops in pop-ups, arrows and sound effects, so your demo looks edited before you've edited anything.</p>
+  <div class="cta">
+    <a class="btn btn-main" href="https://github.com/Aayan2629/Zoomy/releases/latest/download/Zoomy-mac-arm64.dmg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download for Mac</a>
+    <a class="btn btn-glass" href="https://github.com/Aayan2629/Zoomy">View the code</a>
+  </div>
+  <p class="fine">Free and open source. For Macs with Apple silicon.</p>
+</section>
+
+<style>
+/* Demo = a real recording: macOS desktop, a finished app, Zoomy camera, Zoomy timeline.
+   Everything inside .screen is sized in cqw so it scales like a video frame. */
+.demo{margin:clamp(40px,6vw,64px) auto 0;max-width:1100px}
+.win{border-radius:16px;overflow:hidden;background:#1d1f33;box-shadow:0 0 0 1px rgba(255,255,255,.1),0 60px 120px -40px rgba(0,0,0,.9),0 0 140px -30px rgba(94,234,212,.25)}
+.bar{display:flex;align-items:center;gap:12px;height:40px;padding:0 14px;background:#25283f;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px;color:var(--ink3)}
+.dots{display:flex;gap:7px}.dots i{width:11px;height:11px;border-radius:50%;background:#ff5f57}.dots i+i{background:#febc2e}.dots i+i+i{background:#28c840}
+.bar .ttl{flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .exp{padding:4px 12px;border-radius:7px;background:var(--mint);color:#06201c;font-weight:700;font-size:12px}
+.screen{container-type:inline-size;position:relative;aspect-ratio:16/9;overflow:hidden;background:#000;cursor:default;touch-action:pan-y}
+.scene{position:absolute;inset:0;transform-origin:0 0;will-change:transform;font:1.1cqw/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Manrope,sans-serif;color:#1d1d1f;-webkit-font-smoothing:antialiased;background:radial-gradient(70% 90% at 12% 105%,#f6a25b,transparent 60%),radial-gradient(60% 80% at 92% 0%,#6d7bff,transparent 62%),linear-gradient(155deg,#26357f,#6a46c4 55%,#e7835f)}
+.mb{position:absolute;inset:0 0 auto;height:2.3cqw;display:flex;align-items:center;gap:1.5cqw;padding:0 1.3cqw;background:rgba(255,255,255,.3);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);font-size:.95cqw;color:#141414}
+.mb b{font-weight:700}.mb .r{margin-left:auto;display:flex;gap:1.2cqw;align-items:center}
+.mb svg{width:1.2cqw;height:1.2cqw}
+.app{position:absolute;left:6.5%;top:7%;width:87%;height:77.5%;border-radius:1cqw;overflow:hidden;background:#fff;display:grid;grid-template-columns:17% 1fr;box-shadow:0 0 0 .07cqw rgba(0,0,0,.28),0 2.2cqw 5cqw -1cqw rgba(0,0,0,.5)}
+.sb{background:#efeef4;border-right:.07cqw solid #dcdbe3;padding:1.1cqw .9cqw;display:flex;flex-direction:column;gap:.25cqw;color:#3c3c43}
+.tl3{display:flex;gap:.55cqw;margin-bottom:1.4cqw}.tl3 i{width:.85cqw;height:.85cqw;border-radius:50%;background:#ff5f57;box-shadow:inset 0 0 0 .05cqw rgba(0,0,0,.12)}.tl3 i+i{background:#febc2e}.tl3 i+i+i{background:#28c840}
+.sb small{font-size:.8cqw;color:#8e8e93;font-weight:600;margin:.4cqw .5cqw}
+.nav{display:flex;align-items:center;gap:.6cqw;padding:.45cqw .55cqw;border-radius:.5cqw;font-size:1cqw}
+.nav svg{width:1.15cqw;height:1.15cqw;flex:none;color:#5856d6}
+.nav.on{background:#dcdcf7;color:#1d1d1f;font-weight:600}
+.me{margin-top:auto;display:flex;align-items:center;gap:.6cqw;font-size:.95cqw}.me i{width:1.7cqw;height:1.7cqw;border-radius:50%;background:linear-gradient(135deg,#ffb36b,#ff6b8b)}
+.mn{display:flex;flex-direction:column;min-width:0}
+.tb{display:flex;align-items:center;gap:.8cqw;height:3.6cqw;padding:0 1.8cqw;border-bottom:.07cqw solid #ececf0;font-size:1cqw;color:#6e6e73}
+.tb b{color:#1d1d1f}
+.pill{padding:.15cqw .65cqw;border-radius:2cqw;font-size:.85cqw;font-weight:600;background:#ececf1;color:#636366}
+.pill.sent{background:#d9f5e1;color:#1f8a43}
+.tb .sr{margin-left:auto;width:14cqw;height:1.9cqw;border-radius:.5cqw;background:#f2f2f6;display:flex;align-items:center;padding:0 .6cqw;color:#a1a1a8;font-size:.9cqw}
+.doc{flex:1;padding:1.6cqw 1.8cqw 1.2cqw;display:flex;flex-direction:column;gap:1.3cqw}
+.dh{display:flex;justify-content:space-between;align-items:flex-start}
+.dh h4{margin:0;font-size:1.9cqw;font-weight:700;letter-spacing:-.02em}
+.dh p{color:#6e6e73;font-size:1cqw;margin-top:.2cqw}
+.meta{display:grid;grid-template-columns:auto auto;gap:.15cqw 1.4cqw;font-size:.95cqw;color:#6e6e73;text-align:right}.meta b{color:#1d1d1f;font-weight:600}
+.bill{font-size:1cqw;line-height:1.45}.bill small{display:block;color:#8e8e93;font-size:.85cqw;font-weight:600}
+.items{width:100%;border-collapse:collapse;font-size:1cqw}
+.items th{font-size:.82cqw;color:#8e8e93;font-weight:600;text-align:left;padding:0 0 .5cqw;border-bottom:.07cqw solid #e5e5ea}
+.items td{padding:.6cqw 0;border-bottom:.07cqw solid #f0f0f3}
+.items .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.foot{display:flex;justify-content:space-between;align-items:flex-end;gap:2cqw}
+.sum{display:grid;grid-template-columns:auto auto;gap:.25cqw 2.2cqw;font-size:1cqw;color:#6e6e73;font-variant-numeric:tabular-nums}.sum span:nth-child(even){text-align:right;color:#1d1d1f}
+.sum .tot{font-size:1.5cqw;font-weight:700;color:#1d1d1f;padding-top:.3cqw}
+.acts{display:flex;gap:.7cqw}
+.b2{padding:.55cqw 1.1cqw;border-radius:.55cqw;font-size:1cqw;font-weight:600;background:#f2f2f6;color:#1d1d1f;box-shadow:inset 0 0 0 .07cqw #dedee4}
+.b1{padding:.55cqw 1.2cqw;border-radius:.55cqw;font-size:1cqw;font-weight:600;color:#fff;background:#5856d6;box-shadow:0 .1cqw .3cqw rgba(88,86,214,.4);display:inline-flex;gap:.4cqw;align-items:center;transition:background .15s}
+.b1.hov{background:#4b49c8}.b1.press{background:#3d3bb0;transform:scale(.97)}.b1.sent{background:#34c759;box-shadow:none}
+.notes{margin-top:auto;padding:1cqw 1.2cqw;border-radius:.7cqw;background:#f7f7fa;font-size:.95cqw;color:#6e6e73}.notes b{color:#1d1d1f}.att{display:flex;gap:.6cqw;margin-top:.6cqw}.att span{padding:.3cqw .7cqw;border-radius:.4cqw;background:#fff;box-shadow:inset 0 0 0 .07cqw #e1e1e8;color:#3a3a3c;font-weight:600}
+.b1 svg{width:1cqw;height:1cqw}
+.dock{position:absolute;left:50%;bottom:.7cqw;translate:-50% 0;display:flex;gap:.6cqw;padding:.55cqw;border-radius:1.4cqw;background:rgba(255,255,255,.28);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:inset 0 0 0 .07cqw rgba(255,255,255,.4)}
+.dock i{position:relative;width:3.4cqw;height:3.4cqw;border-radius:.85cqw;box-shadow:0 .15cqw .4cqw rgba(0,0,0,.25)}
+.dock i.run::after{content:"";position:absolute;left:50%;bottom:-.45cqw;width:.3cqw;height:.3cqw;border-radius:50%;background:#222;translate:-50% 0}
+.lg{display:grid;place-items:center;color:#fff;font:800 1.6cqw/1 -apple-system,Manrope,sans-serif;font-style:normal}
+.cur{position:absolute;width:1.5cqw;translate:-12% -8%;filter:drop-shadow(0 .12cqw .2cqw rgba(0,0,0,.4));will-change:left,top,transform;transform-origin:10% 5%}
+.ripple{position:absolute;width:5cqw;aspect-ratio:1;border-radius:50%;border:.3cqw solid #5eead4;opacity:0;translate:-50% -50%;pointer-events:none}
+.arrow{position:absolute;width:8%;aspect-ratio:1;pointer-events:none;overflow:visible;transform:scaleX(-1)}
+.pop{position:absolute;will-change:transform,opacity;opacity:0;font:1.05cqw/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",Manrope,sans-serif;color:#1d1d1f;pointer-events:none}
+.glass{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,0) 35%),linear-gradient(180deg,rgba(246,246,248,.74),rgba(246,246,248,.62));backdrop-filter:blur(22px) saturate(1.8);-webkit-backdrop-filter:blur(22px) saturate(1.8);box-shadow:0 0 0 .05cqw rgba(0,0,0,.12),inset .07cqw .07cqw 0 rgba(255,255,255,.85),0 1.2cqw 3cqw -.6cqw rgba(0,0,0,.45)}
+.note{right:1.2%;top:5.2%;width:26%;border-radius:1.4cqw;padding:.9cqw 1cqw;display:flex;gap:.8cqw;align-items:center}
+.note .ic{flex:none;width:2.8cqw;height:2.8cqw;border-radius:.65cqw;background:linear-gradient(160deg,#7c7af0,#4c4ad0)}
+.note div{flex:1;min-width:0}.note .h{display:flex;justify-content:space-between;font-weight:700}.note .h small{font-weight:400;color:#6e6e73}
+.note p{color:#3a3a3c;font-size:.98cqw}
+.tip{left:2%;bottom:13%;width:23%;border-radius:1.2cqw;padding:.9cqw 1.1cqw;background:linear-gradient(180deg,rgba(94,234,212,.62),rgba(94,234,212,.46));color:#062a24}
+.tip b{display:block;font-size:1.1cqw}.tip p{font-size:.98cqw}
+.tip kbd{font:inherit;font-weight:700;padding:0 .35cqw;border-radius:.3cqw;background:rgba(255,255,255,.55)}
+/* Zoomy timeline */
+.tl{display:grid;grid-template-columns:76px 1fr;gap:0 10px;padding:10px 16px 14px;background:#191b2e;border-top:1px solid rgba(255,255,255,.06);font-size:12px;color:var(--ink3);user-select:none}
+.lab{display:grid;grid-auto-rows:22px;align-items:center}
+.lab .tm{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:700}
+.lanes{position:relative;display:grid;grid-auto-rows:22px;align-items:center;cursor:ew-resize;touch-action:none}
+.ruler{position:relative;height:100%;border-bottom:1px solid rgba(255,255,255,.07)}
+.ruler span{position:absolute;bottom:3px;translate:-50% 0;font-size:10px;font-variant-numeric:tabular-nums}
+.ruler span::after{content:"";position:absolute;left:50%;top:14px;width:1px;height:5px;background:rgba(255,255,255,.2)}
+.lane{position:relative;height:16px;border-radius:5px;background:rgba(255,255,255,.035)}
+.blk{position:absolute;top:0;bottom:0;border-radius:5px;padding:0 7px;font-size:10.5px;line-height:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clip{left:0;right:0;background:repeating-linear-gradient(90deg,#3b3f73 0 44px,#2c2f57 44px 46px);color:#c9cdf5}
+.z{background:rgba(94,234,212,.3);color:#a7f3e6;box-shadow:inset 0 0 0 1px rgba(94,234,212,.5)}
+.p{background:rgba(167,139,250,.35);color:#ddd2ff;box-shadow:inset 0 0 0 1px rgba(167,139,250,.55)}
+.a{background:rgba(255,59,107,.3);color:#ffc2d1;box-shadow:inset 0 0 0 1px rgba(255,59,107,.55)}
+.s{background:repeating-linear-gradient(90deg,rgba(255,209,102,.85) 0 2px,transparent 2px 4px),rgba(255,209,102,.18);background-size:100% 60%,100% 100%;background-position:center;background-repeat:no-repeat}
+.ph{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 8px rgba(255,255,255,.7);pointer-events:none}
+.ph::before{content:"";position:absolute;top:0;left:-5px;width:12px;height:10px;border-radius:3px 3px 6px 6px;background:#fff}
+.under{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:18px}
+.chip{min-height:44px;padding:0 18px;border-radius:999px;border:0;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink2);font:600 14px Manrope,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.chip:hover{color:var(--ink)}.chip[aria-pressed=true]{color:#06201c;background:var(--mint);box-shadow:none}
+.hint{text-align:center;color:var(--ink3);font-size:14px;margin-top:10px}
+@media(max-width:600px){.tl{grid-template-columns:54px 1fr;padding:8px 10px 10px;font-size:10px}.blk{font-size:9px;padding:0 4px}.bar .exp{display:none}}
+</style>
+<section class="wrap demo" aria-label="Zoomy demo">
+  <div class="win">
+    <div class="bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ttl">Sending an invoice.zoomy</span><span class="exp" aria-hidden="true">Export</span></div>
+    <div class="screen" id="screen" role="img" aria-label="A Mac screen recording of an invoicing app. The cursor clicks Send invoice, the camera zooms in towards it, a notification slides in, an arrow draws itself pointing at the total, and a tip card spins in.">
+      <div class="scene" id="scene" aria-hidden="true">
+        <div class="mb"><b>Ledgerly</b><span>File</span><span>Edit</span><span>View</span><span>Invoice</span><span>Window</span><span>Help</span>
+          <span class="r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/></svg><svg viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="21" height="12" rx="3.5"/><rect x="5" y="9" width="13" height="6" rx="1.5" fill="currentColor" stroke="none"/><path d="M25.5 10v4" stroke-linecap="round"/></svg><span>Tue 15 Dec&nbsp; 9:41 am</span></span></div>
+        <div class="app">
+          <aside class="sb">
+            <div class="tl3"><i></i><i></i><i></i></div>
+            <small>Studio</small>
+            <span class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Overview</span>
+            <span class="nav on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M9 12h8M9 16h8"/></svg>Invoices</span>
+            <span class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c1-4 4-6 7-6s6 2 7 6M16 4a4 4 0 0 1 0 8M19 15c2 1 3 3 3 6"/></svg>Clients</span>
+            <span class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/></svg>Expenses</span>
+            <span class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Reports</span>
+            <div class="me"><i></i>Sam's Studio</div>
+          </aside>
+          <div class="mn">
+            <div class="tb">Invoices<span>›</span><b>INV-1042</b><span class="pill" id="badge">Draft</span><span class="sr">Search invoices</span></div>
+            <div class="doc">
+              <div class="dh">
+                <div><h4>Invoice INV-1042</h4><p>Website and brand refresh</p></div>
+                <div class="meta"><span>Issued</span><b>15 Dec 2026</b><span>Due</span><b>14 Jan 2027</b><span>Terms</span><b>30 days</b></div>
+              </div>
+              <div class="bill"><small>Bill to</small><b>Sam Lee</b>, Northside Coffee Co.<br>sam@northsidecoffee.com.au</div>
+              <table class="items">
+                <thead><tr><th>Description</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead>
+                <tbody>
+                  <tr><td>Brand refresh: logo, colours, type</td><td class="n">1</td><td class="n">$1,200.00</td><td class="n">$1,200.00</td></tr>
+                  <tr><td>Landing page design</td><td class="n">1</td><td class="n">$800.00</td><td class="n">$800.00</td></tr>
+                  <tr><td>Menu copywriting (hours)</td><td class="n">4</td><td class="n">$60.00</td><td class="n">$240.00</td></tr>
+                </tbody>
+              </table>
+              <div class="foot">
+                <div class="sum"><span>Subtotal</span><span>$2,240.00</span><span>GST 10%</span><span>$224.00</span><span class="tot">Total</span><span class="tot" id="total">$2,464.00</span></div>
+                <div class="acts"><span class="b2">Preview</span><span class="b1" id="send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg><span id="sendt">Send invoice</span></span></div>
+              </div>
+              <div class="notes"><b>Notes</b><p>Thanks for the great project, Sam. Pay by card or bank transfer using the link in the email. Late payments attract a 2% monthly fee.</p><div class="att"><span>Brand-guidelines.pdf</span><span>Landing-page-v3.fig</span></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="dock"><i style="background:linear-gradient(160deg,#9aa4b8,#5f6778)"></i><i style="background:linear-gradient(160deg,#5ac8fa,#2f7cf6)"></i><i style="background:linear-gradient(160deg,#ffd36b,#ff9f43)"></i><i class="lg run" style="background:linear-gradient(160deg,#7c7af0,#4c4ad0)">L</i><i style="background:linear-gradient(160deg,#6ee7b7,#10b981)"></i><i class="run" style="background:linear-gradient(160deg,#2a2d4f,#0f1124)"></i></div>
+        <span class="ripple" id="ripple"></span>
+        <svg class="arrow" id="arrow" viewBox="0 0 100 100"><path id="arrowp" pathLength="1" d="M6 78Q34 22 86 48M72 51L86 48L77 35" fill="none" stroke="#ff3b6b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 1"/></svg>
+        <svg class="cur" id="cur" viewBox="0 0 160 240"><path d="M10 10L10 196L56 152L88 226L120 212L88 140L152 138Z" fill="#000" stroke="#fff" stroke-width="13" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="pop glass note" id="note" aria-hidden="true"><span class="ic"></span><div><div class="h">Ledgerly <small>now</small></div><b>Invoice sent</b><p>Sam Lee will get INV-1042 for $2,464.00.</p></div></div>
+      <div class="pop glass tip" id="tip" aria-hidden="true"><b>Tip</b><p>Press <kbd>A</kbd> to drop a pop-up right where the playhead is.</p></div>
+    </div>
+    <div class="tl">
+      <div class="lab" aria-hidden="true"><span class="tm" id="tm">0:00.0</span><span>Video</span><span>Zoom</span><span>Pop-ups</span><span>Arrows</span><span>Sound</span></div>
+      <div class="lanes" id="lanes" role="slider" tabindex="0" aria-label="Playhead" aria-valuemin="0" aria-valuemax="9" aria-valuenow="0">
+        <div class="ruler" id="ruler"></div>
+        <div class="lane"><span class="blk clip">Screen recording</span></div>
+        <div class="lane"><span class="blk z" style="left:12.8%;width:68%">Auto zoom 1.6×</span></div>
+        <div class="lane"><span class="blk p" style="left:22.2%;width:24.4%">Notification</span><span class="blk p" style="left:47.8%;width:26.7%">Tip, spin pop</span></div>
+        <div class="lane"><span class="blk a" style="left:36.7%;width:36.6%">Arrow</span></div>
+        <div class="lane"><span class="blk s" style="left:12.8%;width:2%"></span><span class="blk s" style="left:22.2%;width:7%"></span><span class="blk s" style="left:36.7%;width:5%"></span><span class="blk s" style="left:47.8%;width:3%"></span></div>
+        <span class="ph" id="ph"></span>
+      </div>
+    </div>
+  </div>
+  <div class="under">
+    <button class="chip" id="play" type="button" aria-pressed="true">Pause</button>
+    <button class="chip" id="mute" type="button" aria-pressed="false">Turn sound on</button>
+  </div>
+  <p class="hint">Drag along the timeline to scrub, just like in the app.</p>
+</section>
+
+<style>
+.make{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,56px);align-items:center;margin-top:36px}
+@media(max-width:860px){.make{grid-template-columns:1fr}}
+.stage{position:relative;aspect-ratio:4/3;border-radius:22px;overflow:hidden;background:radial-gradient(60% 70% at 25% 25%,#ff7a59,transparent 70%),radial-gradient(60% 70% at 80% 75%,#4f7cff,transparent 70%),radial-gradient(40% 40% at 70% 20%,#ffd166,transparent 70%),#1f2547;display:grid;place-items:center;box-shadow:0 0 0 1px var(--line)}
+.card{width:min(74%,340px);padding:18px 20px;display:flex;gap:14px;align-items:center;font-size:15px;will-change:transform,opacity}
+.card .tile{width:44px;height:44px;border-radius:10px;font-size:0}
+.card b{display:block;font-size:16px}.card p{opacity:.8;font-size:14px;line-height:1.35}
+.card[contenteditable] {outline:none}
+.ctrl{display:grid;gap:22px}
+.ctrl h3{font:700 15px Manrope,sans-serif;margin-bottom:10px;letter-spacing:0;color:var(--ink2)}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.range{display:flex;align-items:center;gap:14px}
+.range input{flex:1;accent-color:var(--mint);height:44px}
+.range output{width:4ch;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink2)}
+.tint{width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.tint[aria-pressed=true]{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--mint)}
+.field{width:100%;min-height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font:500 16px Manrope,sans-serif;padding:0 14px}
+</style>
+<section class="band" id="make"><div class="wrap">
+  <h2>Make the pop-up yours.</h2>
+  <p class="lede">Pick how it comes in, tilt it, tint the glass and write your own words. This little stage runs the same animations the app uses, so what you see here is what lands in your video.</p>
+  <div class="make">
+    <div class="stage" id="stage">
+      <div class="glass card" id="card"><span class="tile" id="ctile"><svg viewBox="0 0 24 24" width="24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z" fill="#fff"/></svg></span><div><b id="ctitle">New feature</b><p id="cbody">Pop-ups now tilt and spin.</p></div></div>
+    </div>
+    <div class="ctrl">
+      <div><h3>How it comes in</h3><div class="opts" id="ents"></div></div>
+      <div><h3>Tilt</h3><div class="range"><input type="range" id="tilt" min="-30" max="30" value="-4" aria-label="Tilt in degrees"><output id="tiltv">-4°</output></div></div>
+      <div><h3>Glass tint</h3><div class="opts" id="tints"></div></div>
+      <div><h3>Your words</h3><input class="field" id="words" value="New feature" maxlength="40" aria-label="Pop-up title"></div>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:32px}
+.pad{min-height:84px;border-radius:18px;border:0;cursor:pointer;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font:700 15px Manrope,sans-serif;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:14px 16px;transition:transform .15s var(--ease)}
+.pad:hover{background:#20255a}.pad:active,.pad.hit{transform:scale(.95)}
+.pad i{display:flex;gap:3px;align-items:flex-end;height:18px}
+.pad i b{width:4px;border-radius:2px;background:var(--mint);opacity:.75}
+.pad.hit i b{background:var(--violet)}
+</style>
+<section class="band" id="sounds"><div class="wrap">
+  <h2>Twenty sounds, made for clicks and cards.</h2>
+  <p class="lede">Every pop-up design comes with a matching sound, or drop one anywhere on the timeline. They're original, so you can use them in anything. Tap any of these ten to hear it.</p>
+  <div class="board" id="board"></div>
+</div></section>
+
+<style>
+.feats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px;margin-top:32px}
+@media(max-width:700px){.feats{grid-template-columns:1fr}}
+.feat{padding:20px 0;border-top:1px solid var(--line)}
+.feat b{display:block;font-size:17px;margin-bottom:2px}.feat span{color:var(--ink2)}
+</style>
+<section class="band"><div class="wrap">
+  <h2>Everything a good demo needs.</h2>
+  <div class="feats">
+    <div class="feat"><b>Auto zoom on clicks</b><span>Every click eases in towards your cursor, then back out.</span></div>
+    <div class="feat"><b>Sixteen pop-up designs</b><span>Apple-style notifications, glass cards, toasts, sticky notes, lower thirds and big titles.</span></div>
+    <div class="feat"><b>Your own pop-ups</b><span>Upload a PNG or style a card, save it as a design, and reuse it in every project.</span></div>
+    <div class="feat"><b>Arrows at any angle</b><span>Drag the handle to turn them, or bend them into a curve.</span></div>
+    <div class="feat"><b>Smooth cursor and backgrounds</b><span>A steady cursor, soft wallpapers, rounded corners and shadows.</span></div>
+    <div class="feat"><b>Webcam bubble and captions</b><span>Your face in a bubble, and subtitles written from your voice.</span></div>
+    <div class="feat"><b>Snap guides</b><span>Pop-ups line up with the edges, the centre and each other as you drag.</span></div>
+    <div class="feat"><b>Export to MP4 or GIF</b><span>Widescreen or vertical for Reels and TikTok.</span></div>
+  </div>
+</div></section>
+
+<style>
+.steps{list-style:none;padding:0;margin:32px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;counter-reset:s}
+@media(max-width:800px){.steps{grid-template-columns:1fr}}
+.steps li{counter-increment:s;background:var(--card);border-radius:22px;padding:22px;box-shadow:inset 0 0 0 1px var(--line)}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:12px;margin-bottom:16px;font:700 17px Unbounded,sans-serif;color:#06201c;background:linear-gradient(180deg,#8ff5e4,#4fd9c3)}
+.steps b{display:block;font-size:17px;margin-bottom:4px}.steps span{color:var(--ink2)}
+.steps code{font:600 14px ui-monospace,Menlo,monospace;color:var(--mint)}
+</style>
+<section class="band" id="install"><div class="wrap">
+  <h2>Up and recording in a minute.</h2>
+  <ol class="steps">
+    <li><b>Download Zoomy</b><span>Click <a href="https://github.com/Aayan2629/Zoomy/releases/latest/download/Zoomy-mac-arm64.dmg">Download for Mac</a>, then open <code>Zoomy-mac-arm64.dmg</code> from your Downloads. Older versions are on the <a href="https://github.com/Aayan2629/Zoomy/releases">releases page</a>.</span></li>
+    <li><b>Drag it into Applications</b><span>Drag the Zoomy icon onto the Applications folder in the window that opens, then open Zoomy from Launchpad.</span></li>
+    <li><b>Allow screen recording</b><span>Press record, switch on Zoomy in System Settings, then choose <code>Quit &amp; Reopen</code>.</span></li>
+  </ol>
+</div></section>
+
+<style>
+.oss{margin-top:clamp(64px,9vw,120px);padding:clamp(36px,5vw,56px);border-radius:28px;background:linear-gradient(135deg,rgba(94,234,212,.12),rgba(167,139,250,.16));box-shadow:inset 0 0 0 1px var(--line);display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center}
+@media(max-width:700px){.oss{grid-template-columns:1fr}}
+.oss p{color:var(--ink2);margin-top:12px;max-width:60ch}
+footer{padding:48px 0 40px;color:var(--ink3);font-size:14px;display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
+footer a{text-decoration:none}footer a:hover{color:var(--ink)}
+</style>
+<style>
+.join{margin-top:clamp(64px,9vw,120px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px);align-items:center}
+@media(max-width:800px){.join{grid-template-columns:1fr}}
+.join .lede{margin-top:12px}
+.form{display:flex;flex-wrap:wrap;gap:10px;padding:10px;border-radius:999px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px var(--line)}
+.form label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.form input[type=email]{flex:1 1 220px;min-height:52px;border:0;background:transparent;color:var(--ink);font:500 17px Manrope,sans-serif;padding:0 18px;outline:none}
+.form input::placeholder{color:var(--ink3)}
+.form:focus-within{box-shadow:inset 0 0 0 2px var(--mint)}
+.form .btn{flex:none}.form .btn[disabled]{opacity:.7;cursor:progress}
+.hp{display:none}
+.msg{min-height:24px;margin-top:12px;padding-left:18px;font-size:15px;color:var(--ink2)}
+.msg.ok{color:var(--mint)}.msg.bad{color:#ff8fa8}
+.small{margin-top:4px;padding-left:18px;font-size:13px;color:var(--ink3)}
+@media(max-width:480px){.form{border-radius:22px}.form .btn{width:100%;justify-content:center}}
+</style>
+<section class="wrap join" id="updates">
+  <div>
+    <h2>Get new pop&#8209;ups and sounds first.</h2>
+    <p class="lede">Leave your email and you'll hear when a new version of Zoomy is out, with the new designs and sounds in it. About one email a month.</p>
+  </div>
+  <div>
+    <form class="form" id="signup" novalidate>
+      <label for="email">Email address</label>
+      <input type="email" id="email" name="email" placeholder="you@example.com" autocomplete="email" required maxlength="254">
+      <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="btn btn-main" type="submit" id="signupBtn">Sign up</button>
+    </form>
+    <p class="msg" id="signupMsg" role="status" aria-live="polite"></p>
+    <p class="small">No spam. Unsubscribe by replying "stop" to any email.</p>
+  </div>
+</section>
+
+<section class="wrap">
+  <div class="oss">
+    <div><h2>Free, and open to everyone.</h2><p>Zoomy is open source under the AGPL-3.0 licence and built on <a href="https://github.com/webadderallorg/recordly">Recordly</a> by webadderall and contributors. Read the code, suggest a feature or send a fix on GitHub.</p></div>
+    <a class="btn btn-main" href="https://github.com/Aayan2629/Zoomy">Open on GitHub</a>
+  </div>
+  <footer><span>Zoomy, made by Muhammad Aayan in Sydney.</span><span><a href="https://github.com/Aayan2629/Zoomy/releases/latest/download/Zoomy-mac-arm64.dmg">Download</a> &nbsp; <a href="https://github.com/Aayan2629/Zoomy/issues">Report a problem</a> &nbsp; <a href="https://aayan.app">aayan.app</a></span><span>Not affiliated with Zoom Video Communications.</span></footer>
+</section>
+</main>
+
+<script>
+{
+// ---------- the same in/out animation maths the app uses (glassCard.ts) ----------
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const outCubic=t=>1-(1-t)**3;
+const outBack=(t,s=1.70158)=>1+(s+1)*(t-1)**3+s*(t-1)**2;
+// kind, time into the pop-up (ms), its length (ms), entrance length (ms), side it comes from
+function anim(kind,into,len,ms=420,from="right"){
+  const tIn=clamp(into/Math.min(ms,len*.4),0,1), tOut=clamp((len-into)/Math.min(ms*.62,len*.3),0,1), fo=outCubic(tOut);
+  const dx=from==="left"?-1:from==="right"?1:0, dy=from==="top"?-1:from==="bottom"?1:0;
+  if(into<0||into>len) return {a:0,x:0,y:0,s:1,r:0};
+  if(kind==="fade") return {a:Math.min(outCubic(tIn),fo),x:0,y:0,s:1,r:0};
+  if(kind==="scale"){const e=outCubic(tIn);return {a:Math.min(e,fo),x:0,y:0,s:.85+.15*e,r:0};}
+  if(kind==="pop"){const e=outBack(tIn,2.2);return {a:Math.min(clamp(tIn*3,0,1),fo),x:0,y:0,s:Math.max(0,.6+.4*e)*(.9+.1*fo),r:0};}
+  if(kind==="bounce"){const e=outBack(tIn,2.6),tr=(1-e)*.35;return {a:Math.min(clamp(tIn*2.5,0,1),fo),x:tr*dx,y:tr*(dx?0:dy||-1),s:1,r:0};}
+  if(kind==="spring"){const e=outBack(tIn,1.25),tr=(1-e)*1.1+(1-fo)*.6,ddy=dx?0:dy||-1;return {a:Math.min(clamp(tIn*2.5,0,1),fo),x:tr*dx,y:tr*ddy,s:.97+.03*Math.min(1,e),r:0};}
+  if(kind==="spin"){const e=outBack(tIn,1.6),turn=dx<0||dy>0?1:-1;return {a:Math.min(clamp(tIn*3,0,1),fo),x:0,y:0,s:Math.max(0,.3+.7*e)*(.85+.15*fo),r:(1-e)*140*turn+(1-fo)*25*-turn};}
+  const e=outCubic(tIn),tr=(1-e)*.18;return {a:Math.min(e,fo),x:tr*dx,y:tr*dy,s:.96+.04*e,r:0}; // slide
+}
+const put=(el,s,tilt=0)=>{el.style.opacity=s.a;el.style.transform=`translate(${s.x*100}%,${s.y*100}%) rotate(${tilt+s.r}deg) scale(${s.s})`;};
+
+// ---------- sounds (played only after a click, as browsers require) ----------
+const SOUNDS=[["whoosh","Whoosh"],["pop","Pop"],["click","Click"],["notification","Notification"],["success","Success"],["typing","Typing"],["impact","Impact"],["sparkle","Sparkle"],["boing","Boing"],["coin","Coin"]];
+const cache={};let soundOn=false;
+const play=n=>{try{const a=cache[n]||(cache[n]=new Audio(`sfx/${n}.wav`));a.currentTime=0;a.play().catch(()=>{});}catch(e){}};
+
+// ---------- the self-playing recording ----------
+const LOOP=9000, $=id=>document.getElementById(id);
+const scene=$("scene"),cur=$("cur"),rip=$("ripple"),arrow=$("arrow"),arrowp=$("arrowp"),note=$("note"),tip=$("tip");
+const send=$("send"),sendt=$("sendt"),badge=$("badge"),ph=$("ph"),tm=$("tm"),lanes=$("lanes");
+$("ruler").innerHTML=Array.from({length:10},(_,i)=>`<span style="left:${i/9*100}%">${i}s</span>`).join("");
+// where things sit inside the (unzoomed) frame, in % — measured so the cursor always lands on the button
+let B={x:80,y:70},T={x:55,y:70,l:50},S={x:58,y:58};
+function measure(){
+  const keep=scene.style.transform;scene.style.transform="none";
+  const sr=scene.getBoundingClientRect(),at=el=>{const r=el.getBoundingClientRect();return{x:(r.left+r.width/2-sr.left)/sr.width*100,y:(r.top+r.height/2-sr.top)/sr.height*100,l:(r.left-sr.left)/sr.width*100,r:(r.right-sr.left)/sr.width*100};};
+  B=at(send);T=at($("total"));scene.style.transform=keep;
+  arrow.style.left=(T.r+.4)+"%";arrow.style.top=(T.y-6.8)+"%";
+  rip.style.left=B.x+"%";rip.style.top=B.y+"%";
+}
+const lerp=(a,b,k)=>a+(b-a)*k, ease=k=>k<.5?2*k*k:1-(-2*k+2)**2/2, seg=(t,a,b)=>clamp((t-a)/(b-a),0,1);
+// cursor: glide to the button, click, wander to the total, drift back
+function cursorAt(t){
+  const P=[[0,S],[950,B],[2500,B],[3400,{x:T.r+9,y:T.y+5}],[6200,{x:T.r+9,y:T.y+5}],[8700,S]];
+  for(let i=1;i<P.length;i++){const[t0,a]=P[i-1],[t1,b]=P[i];if(t<=t1){const k=ease(seg(t,t0,t1));return{x:lerp(a.x,b.x,k),y:lerp(a.y,b.y,k)};}}
+  return S;
+}
+// Zoomy-style camera: zoom in after the click and keep the cursor in view, never showing past the edges
+function camera(t,c){
+  const z=1+.6*ease(seg(t,1150,1900))*(1-ease(seg(t,6300,7300)));
+  const tx=clamp(50-c.x*z,100*(1-z),0),ty=clamp(50-c.y*z,100*(1-z),0);
+  return{z,tx,ty};
+}
+const events=[[1150,"click"],[2000,"notification"],[3300,"whoosh"],[4300,"pop"]];
+let playing=true,clock=0,lastNow=performance.now(),last=0;
+const fmt=t=>`0:0${Math.floor(t/1000)}.${Math.floor(t%1000/100)}`;
+function render(t){
+  const c=cursorAt(t),cam=camera(t,c);
+  scene.style.transform=`translate(${cam.tx}%,${cam.ty}%) scale(${cam.z})`;
+  cur.style.left=c.x+"%";cur.style.top=c.y+"%";
+  const down=t>=1150&&t<1300;cur.style.transform=down?"scale(.86)":"";
+  const sent=t>=1300&&t<8700;
+  send.classList.toggle("hov",t>=900&&t<1150);send.classList.toggle("press",down);send.classList.toggle("sent",sent);
+  sendt.textContent=sent?"Sent":"Send invoice";badge.textContent=sent?"Sent":"Draft";badge.classList.toggle("sent",sent);
+  const rt=t-1150;rip.style.opacity=rt>0&&rt<550?1-rt/550:0;rip.style.scale=rt>0&&rt<550?.3+rt/550:.3;
+  put(note,anim("spring",t-2000,2200,560,"top"));
+  const into=t-3300,on=into>=0&&into<=3300,fo=clamp((3300-into)/300,0,1);
+  arrow.style.opacity=on?fo:0;arrowp.style.strokeDashoffset=on?1-outCubic(clamp(into/450,0,1)):1;
+  put(tip,anim("spin",t-4300,2400,520,"left"),-3);
+  ph.style.left=(t/LOOP*100)+"%";tm.textContent=fmt(t);lanes.setAttribute("aria-valuenow",(t/1000).toFixed(1));
+}
+function frame(now){
+  if(playing)clock=(clock+(now-lastNow))%LOOP;lastNow=now;
+  if(clock<last)last=-1;
+  if(playing&&soundOn)for(const[at,n] of events)if(last<at&&clock>=at)play(n);
+  last=clock;render(clock);requestAnimationFrame(frame);
+}
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const setPlaying=v=>{playing=v;const b=$("play");b.setAttribute("aria-pressed",v);b.textContent=v?"Pause":"Play";};
+if(reduce){clock=4800;setPlaying(false);}
+measure();(document.fonts?document.fonts.ready:Promise.resolve()).then(measure);
+const ro=new ResizeObserver(measure);ro.observe($("screen"));
+requestAnimationFrame(frame);
+$("play").addEventListener("click",()=>setPlaying(!playing));
+$("mute").addEventListener("click",e=>{soundOn=!soundOn;const b=e.currentTarget;b.setAttribute("aria-pressed",soundOn);b.textContent=soundOn?"Sound on":"Turn sound on";if(soundOn)play("pop");});
+// scrub by dragging the timeline, or with the arrow keys
+let wasPlaying=false,dragging=false;
+const seek=e=>{const r=lanes.getBoundingClientRect();clock=clamp((e.clientX-r.left)/r.width,0,.9999)*LOOP;last=clock;};
+lanes.addEventListener("pointerdown",e=>{dragging=true;wasPlaying=playing;setPlaying(false);lanes.setPointerCapture(e.pointerId);seek(e);});
+lanes.addEventListener("pointermove",e=>{if(dragging)seek(e);});
+const endDrag=()=>{if(dragging){dragging=false;if(wasPlaying&&!reduce)setPlaying(true);}};
+lanes.addEventListener("pointerup",endDrag);lanes.addEventListener("pointercancel",endDrag);
+lanes.addEventListener("keydown",e=>{const d=e.key==="ArrowRight"?250:e.key==="ArrowLeft"?-250:0;if(!d)return;e.preventDefault();setPlaying(false);clock=clamp(clock+d,0,LOOP-1);last=clock;});
+
+// ---------- make-your-own playground ----------
+const ENTS=[["pop","Pop"],["slide","Slide"],["spring","Apple spring"],["spin","Spin pop"],["bounce","Bounce"],["scale","Grow"],["fade","Fade"]];
+const TINTS=[["Light","linear-gradient(180deg,rgba(246,246,248,.72),rgba(246,246,248,.58))","#1d1d1f"],["Dark","linear-gradient(180deg,rgba(28,28,32,.62),rgba(20,20,24,.72))","#fff"],["Mint","linear-gradient(180deg,rgba(94,234,212,.6),rgba(94,234,212,.45))","#062a24"],["Sunset","linear-gradient(180deg,rgba(255,138,101,.65),rgba(255,94,138,.55))","#3a0d1a"]];
+const card=$("card"),tilt=$("tilt");let ent="spin",entStart=performance.now();
+$("ents").innerHTML=ENTS.map(([k,l])=>`<button class="chip" type="button" data-k="${k}" aria-pressed="${k===ent}">${l}</button>`).join("");
+$("tints").innerHTML=TINTS.map(([l,g],i)=>`<button class="tint" type="button" data-i="${i}" aria-label="${l} glass" aria-pressed="${i===0}" style="background:${g},#1f2547"></button>`).join("");
+$("ents").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;ent=b.dataset.k;entStart=performance.now();$("ents").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));if(soundOn)play(ent==="spring"?"notification":ent==="spin"?"whoosh":"pop");});
+$("tints").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const[,g,ink]=TINTS[b.dataset.i];card.style.background=`linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,0) 35%),${g}`;card.style.color=ink;$("tints").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));});
+tilt.addEventListener("input",()=>{$("tiltv").textContent=tilt.value+"°";});
+$("words").addEventListener("input",e=>{$("ctitle").textContent=e.target.value||"Your pop-up";});
+function cardFrame(now){
+  const into=reduce?1500:(now-entStart)%3600;
+  const s=anim(ent,into,3200,ent==="spring"?560:520,"left");
+  card.style.opacity=s.a;card.style.transform=`translate(${s.x*100}%,${s.y*100}%) rotate(${+tilt.value+s.r}deg) scale(${s.s})`;
+  requestAnimationFrame(cardFrame);
+}
+requestAnimationFrame(cardFrame);
+
+// ---------- email sign-up (sends to the Cloudflare function at /api/signup) ----------
+const form=$("signup"),msg=$("signupMsg"),btn=$("signupBtn"),emailIn=$("email");
+const say=(text,kind="")=>{msg.textContent=text;msg.className="msg "+kind;};
+form.addEventListener("submit",async e=>{
+  e.preventDefault();
+  const email=emailIn.value.trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){say("Enter an email address like you@example.com.","bad");emailIn.focus();return;}
+  btn.disabled=true;btn.textContent="Signing up…";say("");
+  try{
+    const res=await fetch("/api/signup",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email,website:form.website.value,source:"zoomy-site"})});
+    const data=await res.json().catch(()=>null);
+    if(!data) throw new Error("no json");
+    if(data.ok){say(data.status==="existing"?"You're already signed up with that email.":"You're signed up. We'll email you when the next version is out.","ok");if(data.status!=="existing")form.reset();}
+    else say(data.error||"That didn't work. Try again in a minute.","bad");
+  }catch(err){say("Couldn't reach the sign-up server. Check your connection and try again.","bad");}
+  btn.disabled=false;btn.textContent="Sign up";
+});
+
+// ---------- sound board ----------
+const bars=n=>Array.from({length:6},(_,i)=>`<b style="height:${30+((n.charCodeAt(i%n.length)*37)%70)}%"></b>`).join("");
+$("board").innerHTML=SOUNDS.map(([f,l])=>`<button class="pad" type="button" data-f="${f}"><i aria-hidden="true">${bars(f)}</i>${l}</button>`).join("");
+$("board").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;play(b.dataset.f);b.classList.add("hit");setTimeout(()=>b.classList.remove("hit"),220);});
+}
+</script>
+</body>
+</html>
