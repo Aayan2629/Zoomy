@@ -56,7 +56,15 @@ export interface InteractionZoomSuggestionResult {
 /** Max gap between consecutive clicks before they are split into separate zoom clusters. */
 export const CLICK_CLUSTER_MERGE_GAP_MS = 2500;
 
-const AUTO_ZOOM_LEAD_IN_MS = 1000;
+/**
+ * How long before a click the auto zoom starts moving. Kept tiny on purpose so the
+ * zoom visibly kicks off on the click itself (Zoomy: "click, then zoom") instead of
+ * arriving a second or more before the click like Recordly did.
+ */
+export const AUTO_ZOOM_LEAD_IN_MS = 80;
+
+/** How long the camera stays fully zoomed in after it arrives, before zooming back out. */
+export const AUTO_ZOOM_DWELL_MS = 600;
 
 const EXPLICIT_CLICK_TYPES = new Set<NonNullable<CursorTelemetryPoint["interactionType"]>>([
 	"click",
@@ -282,8 +290,9 @@ export function buildInteractionZoomSuggestions(params: {
 		return { status: "no-interactions", suggestions: [] };
 	}
 
-	const { entryMs, exitMs, zoomInDurationMs } = getZoomPresentationTiming(motion);
-	const leadInMs = Math.max(AUTO_ZOOM_LEAD_IN_MS, entryMs);
+	const { entryMs, exitMs } = getZoomPresentationTiming(motion);
+	// The zoom starts with the click, so the only lead-in is the small pre-roll.
+	const leadInMs = AUTO_ZOOM_LEAD_IN_MS;
 	const suggestions: SuggestedZoomRegion[] = [];
 
 	for (const group of groups) {
@@ -293,9 +302,12 @@ export function buildInteractionZoomSuggestions(params: {
 		);
 		for (const [index, cluster] of clusters.entries()) {
 			const { firstClickMs, lastClickMs, releaseMs, strongest } = cluster;
-			// Use the preset's nominal entry duration for the pause. The block
-			// separately accounts for the full spring settling time on both ramps.
-			const holdUntil = Math.max(lastClickMs + zoomInDurationMs, releaseMs);
+			// The zoom only starts at the click, so stay in until it has fully arrived
+			// (entryMs) and then a short dwell, before the exit begins.
+			const holdUntil = Math.max(
+				lastClickMs - leadInMs + Math.ceil(entryMs) + AUTO_ZOOM_DWELL_MS,
+				releaseMs,
+			);
 			const previous = suggestions[suggestions.length - 1];
 			let start = Math.max(
 				group.start,

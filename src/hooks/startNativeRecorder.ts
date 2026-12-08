@@ -253,7 +253,10 @@ export async function startNativeRecorder(
 
 			setRecording(true);
 			try {
-				await window.electronAPI?.setRecordingState(true);
+				// Start the click/cursor clock from the same moment as the video (mainStartedAt),
+				// not after the webcam and microphone finished starting. Otherwise every click
+				// is stamped slightly off from where it happens in the video.
+				await window.electronAPI?.setRecordingState(true, mainStartedAt);
 			} catch (stateError) {
 				console.warn(
 					"Failed to notify main process that native recording started:",

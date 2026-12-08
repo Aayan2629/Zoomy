@@ -50,6 +50,7 @@
 		"verify:macos-distribution": "node scripts/verify-macos-distribution.mjs",
 		"checksums:release": "node scripts/write-release-checksums.mjs",
 		"release:create": "node scripts/create-release.mjs",
+		"release:mac": "bash scripts/release-mac.sh",
 		"release:check-cloud": "node scripts/check-release-cloud-config.mjs",
 		"test": "vitest --run",
 		"test:watch": "vitest",
