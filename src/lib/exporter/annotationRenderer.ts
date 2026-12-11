@@ -13,7 +13,7 @@ import {
 	needsFrameComposite,
 	resolveGlass,
 } from "./glassCard";
-import { renderAppleCard, renderRichCard } from "./richCard";
+import { renderAppleCard, renderLabelCard, renderRichCard } from "./richCard";
 
 export interface AnnotationRenderAssets {
 	imageCache: Map<string, HTMLImageElement>;
@@ -229,7 +229,9 @@ export async function renderAnnotations(
 						turned ? turn : 0,
 					);
 				}
-				if (annotation.style.cardLayout === "apple") {
+				if (annotation.style.cardLayout === "label") {
+					renderLabelCard(ctx, annotation, x, y, width, height, effectiveScaleFactor);
+				} else if (annotation.style.cardLayout === "apple") {
 					renderAppleCard(ctx, annotation, x, y, width, height, effectiveScaleFactor);
 				} else if (isRichCard(annotation)) {
 					renderRichCard(ctx, annotation, x, y, width, height, effectiveScaleFactor);

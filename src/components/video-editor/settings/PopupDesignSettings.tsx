@@ -311,6 +311,40 @@ export function PopupDesignSettings({
 								format={percent}
 								onChange={(v) => onStyleChange({ glassShadow: v })}
 							/>
+							{/* Zoomy soft shadow: pick a colour for a big, soft, tinted shadow. */}
+							<div>
+								<div className="mb-2 flex items-center justify-between text-xs">
+									<span className="font-medium text-foreground">
+										{te("glassShadowColor", "Soft shadow colour")}
+									</span>
+									{style.glassShadowColor && (
+										<button
+											type="button"
+											className="text-muted-foreground hover:text-foreground"
+											onClick={() =>
+												onStyleChange({ glassShadowColor: undefined })
+											}
+										>
+											{te("glassShadowPlain", "Use plain shadow")}
+										</button>
+									)}
+								</div>
+								<ColorControl
+									value={style.glassShadowColor ?? "#3C3278"}
+									label={te("glassShadowColor", "Soft shadow colour")}
+									onChange={(color) => onStyleChange({ glassShadowColor: color })}
+									colors={[
+										"#3C3278",
+										"#000000",
+										"#1E3A8A",
+										"#0F766E",
+										"#9D174D",
+										"#B45309",
+										"#6B7280",
+									]}
+									compact
+								/>
+							</div>
 						</div>
 					)}
 				</Section>
@@ -348,7 +382,59 @@ export function PopupDesignSettings({
 						>
 							{te("popupLayoutApple", "Apple")}
 						</ToggleGroupItem>
+						<ToggleGroupItem
+							value="label"
+							className="h-8 flex-1 px-2 text-xs"
+							onClick={() =>
+								onStyleChange({ cardLayout: "label", textAlign: "left" })
+							}
+						>
+							{te("popupLayoutLabel", "Label card")}
+						</ToggleGroupItem>
 					</ToggleGroup>
+					{style.cardLayout === "label" && (
+						<div className="space-y-3">
+							<p className="text-xs text-muted-foreground">
+								{te(
+									"popupLayoutLabelHint",
+									"Line 1 is the small label, line 2 the big title, more lines a short note. One line = just a title.",
+								)}
+							</p>
+							<label className="flex items-center justify-between gap-3 text-xs text-foreground">
+								<span>{te("popupShowTile", "Show icon")}</span>
+								<Switch
+									checked={!style.hideIconTile}
+									onCheckedChange={(checked) =>
+										onStyleChange({ hideIconTile: checked ? undefined : true })
+									}
+									aria-label={te("popupShowTile", "Show icon")}
+								/>
+							</label>
+							{!style.hideIconTile && !style.icon && (
+								<div>
+									<div className="mb-2 text-xs font-medium text-foreground">
+										{te("popupRingColor", "Ring colour")}
+									</div>
+									<ColorControl
+										value={style.iconTileColor ?? "#6B5BD6"}
+										label={te("popupRingColor", "Ring colour")}
+										onChange={(color) =>
+											onStyleChange({ iconTileColor: color })
+										}
+										colors={[
+											"#6B5BD6",
+											"#0A84FF",
+											"#34C759",
+											"#FF9500",
+											"#FF2D55",
+											"#16161D",
+										]}
+										compact
+									/>
+								</div>
+							)}
+						</div>
+					)}
 					{style.cardLayout === "apple" && (
 						<div className="space-y-3">
 							<p className="text-xs text-muted-foreground">
@@ -489,6 +575,9 @@ export function PopupDesignSettings({
 									{te("animSpring", "Apple spring")}
 								</SelectItem>
 								<SelectItem value="spin">{te("animSpin", "Spin pop")}</SelectItem>
+								<SelectItem value="elastic">
+									{te("animElastic", "Elastic pop")}
+								</SelectItem>
 							</SelectContent>
 						</Select>
 						<Select
@@ -535,6 +624,17 @@ export function PopupDesignSettings({
 							step={10}
 							format={(v) => `${(v / 1000).toFixed(2)}s`}
 							onChange={(v) => onStyleChange({ animationMs: v })}
+						/>
+					)}
+					{animation === "elastic" && (
+						<SliderRow
+							label={te("animBounceAmount", "Bounce")}
+							value={style.animationBounce ?? 0.55}
+							min={0}
+							max={1}
+							step={0.01}
+							format={percent}
+							onChange={(v) => onStyleChange({ animationBounce: v })}
 						/>
 					)}
 				</Section>

@@ -270,3 +270,150 @@ export function renderAppleCard(
 	}
 	ctx.restore();
 }
+
+// ------------------------------------------------------------ Zoomy soft "label" card
+
+/** Monospace stack for the small label ("FORM", "STEP 1"). */
+export const LABEL_FONT_STACK = '"SF Mono", Menlo, Consolas, "Courier New", monospace';
+
+/**
+ * Sizes for the label card, in "1920px-wide" units (multiply by scale).
+ * The title is style.fontSize; everything else is a fraction of it, so the
+ * whole card grows and shrinks together when you change the font size.
+ */
+export function getLabelCardMetrics(annotation: AnnotationRegion) {
+	const f = annotation.style.fontSize;
+	const showTile = !annotation.style.hideIconTile;
+	return {
+		padding: f * 0.95,
+		tileSize: showTile ? f * 1.35 : 0,
+		tileRadius: f * 1.35 * 0.3,
+		tileGap: showTile ? f * 0.5 : 0,
+		labelSize: f * 0.46,
+		labelSpacing: 0.18, // letter spacing, in em
+		labelOpacity: 0.5,
+		headerGap: f * 0.6, // space between the label row and the title
+		titleSize: f,
+		noteSize: f * 0.6,
+		noteOpacity: 0.6,
+		lineHeight: 1.25,
+	};
+}
+
+/**
+ * Split a label card's text: line 1 = small label, line 2 = big title,
+ * anything after = a short note. One line only = just a title.
+ */
+export function splitLabelCard(content: string | undefined) {
+	const lines = (content ?? "").split("\n");
+	if (lines.length === 1) return { label: "", title: lines[0] ?? "", note: "" };
+	const [label = "", title = "", ...rest] = lines;
+	return { label, title, note: rest.join("\n") };
+}
+
+export function renderLabelCard(
+	ctx: CanvasRenderingContext2D,
+	annotation: AnnotationRegion,
+	x: number,
+	y: number,
+	width: number,
+	height: number,
+	scaleFactor: number,
+) {
+	const style = annotation.style;
+	const m = getLabelCardMetrics(annotation);
+	const s = scaleFactor;
+	const pad = m.padding * s;
+	const family = style.fontFamily || APPLE_FONT_STACK;
+	const { label, title, note } = splitLabelCard(annotation.content);
+	const innerW = Math.max(1, width - pad * 2);
+	const titleWeight = style.fontWeight === "bold" ? 600 : 500;
+
+	ctx.save();
+	// Wrap the title and note first so we know how tall the block is.
+	ctx.font = `${titleWeight} ${m.titleSize * s}px ${family}`;
+	const titleLines = title ? wrapParagraph(ctx, title, innerW) : [];
+	ctx.font = `400 ${m.noteSize * s}px ${family}`;
+	const noteLines: string[] = [];
+	for (const para of note ? note.split("\n") : [])
+		noteLines.push(...wrapParagraph(ctx, para, innerW));
+
+	const header =
+		label || m.tileSize > 0 ? Math.max(m.tileSize, m.labelSize * m.lineHeight) * s : 0;
+	const headerGap = header > 0 && (titleLines.length || noteLines.length) ? m.headerGap * s : 0;
+	const titleH = titleLines.length * m.titleSize * s * m.lineHeight;
+	const noteGap = noteLines.length ? m.noteSize * s * 0.5 : 0;
+	const noteH = noteLines.length * m.noteSize * s * m.lineHeight;
+	const blockH = header + headerGap + titleH + noteGap + noteH;
+	let cursorY = y + Math.max(pad, (height - blockH) / 2);
+	const baseAlpha = ctx.globalAlpha;
+	ctx.textBaseline = "middle";
+	ctx.textAlign = "left";
+
+	// Header row: icon tile (ring or emoji) + letter-spaced label.
+	if (header > 0) {
+		let labelX = x + pad;
+		if (m.tileSize > 0) {
+			const tile = m.tileSize * s;
+			const tileY = cursorY + (header - tile) / 2;
+			const accent = style.iconTileColor || "#6B5BD6";
+			ctx.fillStyle = "rgba(0,0,0,0.045)";
+			ctx.beginPath();
+			ctx.roundRect(x + pad, tileY, tile, tile, m.tileRadius * s);
+			ctx.fill();
+			const cx = x + pad + tile / 2;
+			const cy = tileY + tile / 2;
+			if (style.icon?.trim()) {
+				ctx.textAlign = "center";
+				ctx.font = `${tile * 0.55}px "Apple Color Emoji", "Segoe UI Emoji", ${family}`;
+				ctx.fillStyle = style.color;
+				ctx.fillText(style.icon.trim(), cx, cy + tile * 0.02);
+				ctx.textAlign = "left";
+			} else {
+				// A small coloured ring, like a status dot.
+				ctx.strokeStyle = accent;
+				ctx.lineWidth = tile * 0.085;
+				ctx.beginPath();
+				ctx.arc(cx, cy, tile * 0.2, 0, Math.PI * 2);
+				ctx.stroke();
+			}
+			labelX += tile + m.tileGap * s;
+		}
+		if (label) {
+			ctx.font = `500 ${m.labelSize * s}px ${LABEL_FONT_STACK}`;
+			// letterSpacing is supported by Chromium canvases (Electron).
+			(ctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing =
+				`${m.labelSize * s * m.labelSpacing}px`;
+			ctx.fillStyle = style.color;
+			ctx.globalAlpha = baseAlpha * m.labelOpacity;
+			ctx.fillText(
+				fitOneLine(ctx, label.toUpperCase(), x + width - pad - labelX),
+				labelX,
+				cursorY + header / 2,
+			);
+			(ctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = "0px";
+			ctx.globalAlpha = baseAlpha;
+		}
+		cursorY += header + headerGap;
+	}
+
+	// Big title.
+	ctx.font = `${titleWeight} ${m.titleSize * s}px ${family}`;
+	ctx.fillStyle = style.color;
+	for (const line of titleLines) {
+		const h = m.titleSize * s * m.lineHeight;
+		ctx.fillText(line, x + pad, cursorY + h / 2);
+		cursorY += h;
+	}
+
+	// Short note under it, lighter.
+	cursorY += noteGap;
+	ctx.font = `400 ${m.noteSize * s}px ${family}`;
+	ctx.globalAlpha = baseAlpha * m.noteOpacity;
+	for (const line of noteLines) {
+		const h = m.noteSize * s * m.lineHeight;
+		ctx.fillText(line, x + pad, cursorY + h / 2);
+		cursorY += h;
+	}
+	ctx.restore();
+}

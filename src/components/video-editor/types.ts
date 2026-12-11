@@ -505,19 +505,30 @@ export interface AnnotationTextStyle {
 	glassRim?: number;
 	/** Strength of the drop shadow (0–1). */
 	glassShadow?: number;
+	/**
+	 * Zoomy soft shadow: colour of the shadow (hex). When set, the card gets a
+	 * big, soft, tinted shadow (a wide blur plus a small contact shadow) instead
+	 * of the plain black one.
+	 */
+	glassShadowColor?: string;
 	/** How the pop-up comes in and goes out. Glass cards default to "slide", others to "none". */
 	animation?: PopupAnimation;
 	/** Which side it comes in from. "auto" = the side of the screen it sits on. */
 	animationFrom?: PopupAnimationFrom;
 	/** Length of the in-animation in ms (out is ~60% of this). */
 	animationMs?: number;
+	/** "elastic" only: how much it wobbles small/big before settling (0 = none, 1 = lots). */
+	animationBounce?: number;
 	/** Emoji or short symbol shown at the left of a text card. */
 	icon?: string;
 	/**
 	 * "title": first line is a bold title, the other lines a smaller subtitle.
 	 * "apple": macOS/iOS notification — icon tile, title, "now", body.
+	 * "label": soft card — small letter-spaced label, big title, optional note.
 	 */
-	cardLayout?: "plain" | "title" | "apple";
+	cardLayout?: "plain" | "title" | "apple" | "label";
+	/** Label card: hide the small icon tile next to the label. */
+	hideIconTile?: boolean;
 	/** Apple card: colour of the rounded app-icon tile behind the emoji. */
 	iconTileColor?: string;
 	/** Apple card: the small grey label at the top right ("now", "2m ago"...). */
@@ -538,7 +549,8 @@ export type PopupAnimation =
 	| "scale"
 	| "bounce"
 	| "spring"
-	| "spin";
+	| "spin"
+	| "elastic";
 export type PopupAnimationFrom = "auto" | "left" | "right" | "top" | "bottom";
 
 function getDefaultAnnotationFontFamily() {

@@ -53,10 +53,12 @@ export function useAnnotationRegionCommands({
 				content:
 					type !== "text"
 						? ""
-						: design?.style.cardLayout === "apple" ||
-								design?.style.cardLayout === "title"
-							? `${te("popupSampleTitle", "New message")}\n${te("popupSampleBody", "Double-click to type your text")}`
-							: te("enterText", "Enter text..."),
+						: design?.style.cardLayout === "label"
+							? `${te("popupSampleLabel", "Step")}\n${te("popupSampleCardTitle", "Click Record")}`
+							: design?.style.cardLayout === "apple" ||
+									design?.style.cardLayout === "title"
+								? `${te("popupSampleTitle", "New message")}\n${te("popupSampleBody", "Double-click to type your text")}`
+								: te("enterText", "Enter text..."),
 				position: { ...(placement?.position ?? DEFAULT_ANNOTATION_POSITION) },
 				// Zoomy: the default design may also say how big the card should be.
 				size: {

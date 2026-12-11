@@ -13,8 +13,11 @@ import {
 import {
 	APPLE_FONT_STACK,
 	getAppleCardMetrics,
+	getLabelCardMetrics,
 	getRichCardMetrics,
+	LABEL_FONT_STACK,
 	shadeHex,
+	splitLabelCard,
 	splitTitle,
 } from "@/lib/exporter/richCard";
 import { getSquircleCssRadius } from "@/lib/geometry/squircle";
@@ -315,6 +318,112 @@ export function AnnotationOverlay({
 	const renderContent = () => {
 		switch (annotation.type) {
 			case "text":
+				if (annotation.style.cardLayout === "label" && !isEditing) {
+					// Zoomy soft label card. Mirrors renderLabelCard() in the exporter.
+					const m = getLabelCardMetrics(annotation);
+					const px = (value: number) => `${value * sizeScale}px`;
+					const family = annotation.style.fontFamily || APPLE_FONT_STACK;
+					const { label, title, note } = splitLabelCard(annotation.content);
+					const icon = annotation.style.icon?.trim();
+					const accent = annotation.style.iconTileColor || "#6B5BD6";
+					const showHeader = !!label || m.tileSize > 0;
+					return (
+						<div
+							className="flex h-full w-full flex-col justify-center"
+							data-annotation-text
+							style={{
+								padding: px(m.padding),
+								color: annotation.style.color,
+								fontFamily: family,
+								lineHeight: m.lineHeight,
+								textAlign: "left",
+							}}
+						>
+							{showHeader && (
+								<div
+									className="flex items-center"
+									style={{
+										gap: px(m.tileGap),
+										minHeight: px(
+											Math.max(m.tileSize, m.labelSize * m.lineHeight),
+										),
+										marginBottom: title || note ? px(m.headerGap) : 0,
+									}}
+								>
+									{m.tileSize > 0 && (
+										<div
+											aria-hidden
+											className="flex flex-none items-center justify-center"
+											style={{
+												width: px(m.tileSize),
+												height: px(m.tileSize),
+												borderRadius: px(m.tileRadius),
+												background: "rgba(0,0,0,0.045)",
+												fontSize: px(m.tileSize * 0.55),
+												lineHeight: 1,
+											}}
+										>
+											{icon || (
+												<span
+													style={{
+														width: px(m.tileSize * 0.4),
+														height: px(m.tileSize * 0.4),
+														borderRadius: "50%",
+														border: `${px(m.tileSize * 0.085)} solid ${accent}`,
+														boxSizing: "border-box",
+													}}
+												/>
+											)}
+										</div>
+									)}
+									{label && (
+										<span
+											className="min-w-0 truncate"
+											style={{
+												fontFamily: LABEL_FONT_STACK,
+												fontWeight: 500,
+												fontSize: px(m.labelSize),
+												letterSpacing: `${m.labelSpacing}em`,
+												textTransform: "uppercase",
+												opacity: m.labelOpacity,
+											}}
+										>
+											{label}
+										</span>
+									)}
+								</div>
+							)}
+							{title && (
+								<p
+									style={{
+										margin: 0,
+										fontSize: px(m.titleSize),
+										fontWeight:
+											annotation.style.fontWeight === "bold" ? 600 : 500,
+										whiteSpace: "pre-wrap",
+										wordBreak: "break-word",
+									}}
+								>
+									{title}
+								</p>
+							)}
+							{note && (
+								<p
+									style={{
+										margin: 0,
+										marginTop: px(m.noteSize * 0.5),
+										fontSize: px(m.noteSize),
+										opacity: m.noteOpacity,
+										whiteSpace: "pre-wrap",
+										wordBreak: "break-word",
+									}}
+								>
+									{note}
+								</p>
+							)}
+						</div>
+					);
+				}
 				if (annotation.style.cardLayout === "apple" && !isEditing) {
 					// Zoomy Apple notification. Mirrors renderAppleCard() in the exporter.
 					const m = getAppleCardMetrics(annotation);

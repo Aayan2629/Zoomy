@@ -51,6 +51,11 @@ export interface ResolvedGlass {
 	hairline: string;
 	shadow: string;
 	shadowStrength: number; // 0..1, scales blur/offset of the shadow
+	/** Zoomy soft shadow: true when the user picked a shadow colour. */
+	softShadow: boolean;
+	/** Soft shadow layers: a wide faint one and a small tight "contact" one. */
+	shadowWide: string;
+	shadowContact: string;
 }
 
 function clamp(value: number, min: number, max: number) {
@@ -89,6 +94,8 @@ export function resolveGlass(style: AnnotationTextStyle): ResolvedGlass | null {
 	const isLight = (rgb[0] * 299 + rgb[1] * 587 + rgb[2] * 114) / 1000 > 140;
 	const rim = clamp(style.glassRim ?? 0.8, 0, 1);
 	const shadow = clamp(style.glassShadow ?? 0.6, 0, 1);
+	// Soft shadow colour (like a C struct of 3 bytes); only used when set.
+	const shadowRgb = hexToRgb(style.glassShadowColor ?? "#3C3278");
 	return {
 		blurPx: clamp(style.glassBlur ?? GLASS_BLUR_PX, 0, 80),
 		radius: clamp(style.glassRadius ?? Math.max(GLASS_MIN_RADIUS, style.borderRadius), 0, 200),
@@ -101,7 +108,23 @@ export function resolveGlass(style: AnnotationTextStyle): ResolvedGlass | null {
 		hairline: isLight ? "rgba(0,0,0,0.08)" : "rgba(0,0,0,0.35)",
 		shadow: `rgba(0,0,0,${(shadow * (isLight ? 0.24 : 0.45)).toFixed(3)})`,
 		shadowStrength: shadow,
+		softShadow: !!style.glassShadowColor,
+		shadowWide: rgba(shadowRgb, 0.22 * shadow),
+		shadowContact: rgba(shadowRgb, 0.12 * shadow),
 	};
+}
+
+/**
+ * Soft shadow sizes at 1920px-wide size, shared by export and preview so they
+ * match. Think of it as two blurred copies of the card under it: one big and
+ * pushed down (the "glow" on the floor), one small and close (the contact).
+ */
+export function getSoftShadowLayers(glass: ResolvedGlass) {
+	const s = glass.shadowStrength;
+	return [
+		{ color: glass.shadowWide, blur: 80 * s, offsetY: 34 * s },
+		{ color: glass.shadowContact, blur: 14 * s, offsetY: 5 * s },
+	];
 }
 
 export function isGlassAnnotation(annotation: AnnotationRegion): boolean {
@@ -114,7 +137,8 @@ export function isRichCard(annotation: AnnotationRegion): boolean {
 		annotation.type === "text" &&
 		(!!annotation.style?.icon?.trim() ||
 			annotation.style?.cardLayout === "title" ||
-			annotation.style?.cardLayout === "apple")
+			annotation.style?.cardLayout === "apple" ||
+			annotation.style?.cardLayout === "label")
 	);
 }
 
@@ -181,6 +205,34 @@ export function getPopupAnimation(
 	const dirY = from === "top" ? -1 : from === "bottom" ? 1 : 0;
 
 	switch (kind) {
+		case "elastic": {
+			// Zoomy elastic pop: a real damped spring on the size, so it goes
+			// small -> big -> a bit small -> settles. Worked out with a formula
+			// (not step by step), so any video frame can be computed directly,
+			// a bit like evaluating a closed-form function in R instead of a loop.
+			const elapsedSec = Math.max(0, timeMs - annotation.startMs) / 1000;
+			const bounce = clamp(annotation.style?.animationBounce ?? 0.55, 0, 1);
+			// "Speed" slider: a longer time = a slower spring.
+			const speed = GLASS_ENTER_MS / wanted;
+			const start = 0.4; // starts at 40% size
+			const zeta = 0.85 - 0.7 * bounce; // damping: lower = more wobble
+			const omega = 2 * Math.PI * 1.7 * speed; // stiffness
+			const wd = omega * Math.sqrt(1 - zeta * zeta);
+			const decay = Math.exp(-zeta * omega * elapsedSec);
+			const spring =
+				1 -
+				(1 - start) *
+					decay *
+					(Math.cos(wd * elapsedSec) + ((zeta * omega) / wd) * Math.sin(wd * elapsedSec));
+			return {
+				alpha: Math.min(clamp(elapsedSec / 0.12, 0, 1), fadeOut),
+				offsetX: 0,
+				offsetY: 0,
+				// Leaves with a quick shrink while fading.
+				scale: Math.max(0, spring) * (0.85 + 0.15 * fadeOut),
+				rotate: 0,
+			};
+		}
 		case "spin": {
 			// "Turns and pops in": starts small and turned away, spins round to its
 			// angle while growing, overshoots a touch, then settles. Leaves with a
@@ -350,7 +402,20 @@ export function drawGlassPanel(
 	ctx.save();
 
 	// 2) Soft drop shadow.
-	if (glass.shadowStrength > 0) {
+	if (glass.shadowStrength > 0 && glass.softShadow) {
+		// Zoomy soft shadow: two passes, wide then contact.
+		for (const layer of getSoftShadowLayers(glass)) {
+			ctx.shadowColor = layer.color;
+			ctx.shadowBlur = layer.blur * scaleFactor;
+			ctx.shadowOffsetY = layer.offsetY * scaleFactor;
+			ctx.fillStyle = glass.bottom;
+			drawSquircleOnCanvas(ctx, rect);
+			ctx.fill();
+		}
+		ctx.shadowColor = "transparent";
+		ctx.shadowBlur = 0;
+		ctx.shadowOffsetY = 0;
+	} else if (glass.shadowStrength > 0) {
 		ctx.shadowColor = glass.shadow;
 		ctx.shadowBlur = 44 * scaleFactor * glass.shadowStrength;
 		ctx.shadowOffsetY = 14 * scaleFactor * glass.shadowStrength;
@@ -439,7 +504,15 @@ export function getGlassPreviewStyle(glass: ResolvedGlass, sizeScale: number) {
 			`inset ${rimPx}px ${rimPx}px 0 -${rimPx * 0.25}px ${glass.rimTop}`,
 			`inset -${rimPx}px -${rimPx}px 0 -${rimPx * 0.25}px ${glass.rimCorner}`,
 			`inset 0 0 0 ${rimPx}px ${glass.rimBottom}`,
-			s > 0 ? `0 ${14 * sizeScale * s}px ${44 * sizeScale * s}px ${glass.shadow}` : "",
+			...(s > 0 && glass.softShadow
+				? getSoftShadowLayers(glass).map(
+						(l) => `0 ${l.offsetY * sizeScale}px ${l.blur * sizeScale}px ${l.color}`,
+					)
+				: [
+						s > 0
+							? `0 ${14 * sizeScale * s}px ${44 * sizeScale * s}px ${glass.shadow}`
+							: "",
+					]),
 		]
 			.filter(Boolean)
 			.join(", "),
