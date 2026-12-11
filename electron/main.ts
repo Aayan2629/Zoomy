@@ -55,6 +55,7 @@ import {
 import { resolveDisplayMediaSource } from "./ipc/register/sourceMapping";
 import { validateAppLocaleRequest } from "./localeIpc";
 import { ensureMediaServer } from "./mediaServer";
+import { offerMoveToApplications } from "./moveToApplications";
 import { nativeT, setNativeLocale } from "./nativeI18n";
 import {
 	hardenWebContentsNavigation,
@@ -1373,6 +1374,10 @@ app.whenReady().then(async () => {
 		app.quit();
 		return;
 	}
+
+	// Zoomy: if opened from the DMG or Downloads, offer to move into Applications
+	// first. When it moves, Electron relaunches the app from there, so stop here.
+	if ((await offerMoveToApplications()) === "moved") return;
 
 	if (process.platform === "win32" && !process.windowsStore) {
 		// Dev gets its own taskbar identity; sharing the installed app's ID makes
