@@ -316,7 +316,8 @@ p{margin:0}a{color:inherit}
   <h2>Everything a good demo needs.</h2>
   <div class="feats">
     <div class="feat"><b>Auto zoom on clicks</b><span>Every click eases in towards your cursor, then back out.</span></div>
-    <div class="feat"><b>Sixteen pop-up designs</b><span>Apple-style notifications, glass cards, toasts, sticky notes, lower thirds and big titles.</span></div>
+    <div class="feat"><b>Eighteen pop-up designs</b><span>Apple-style notifications, glass cards, soft cards, toasts, sticky notes, lower thirds and big titles.</span></div>
+    <div class="feat"><b>Soft cards that bounce</b><span>A clean card with a big soft shadow that pops in small, overshoots and settles. Change the corners, shadow colour, tilt and bounce.</span></div>
     <div class="feat"><b>Your own pop-ups</b><span>Upload a PNG or style a card, save it as a design, and reuse it in every project.</span></div>
     <div class="feat"><b>Arrows at any angle</b><span>Drag the handle to turn them, or bend them into a curve.</span></div>
     <div class="feat"><b>Smooth cursor and backgrounds</b><span>A steady cursor, soft wallpapers, rounded corners and shadows.</span></div>
@@ -408,6 +409,10 @@ function anim(kind,into,len,ms=420,from="right"){
   if(kind==="pop"){const e=outBack(tIn,2.2);return {a:Math.min(clamp(tIn*3,0,1),fo),x:0,y:0,s:Math.max(0,.6+.4*e)*(.9+.1*fo),r:0};}
   if(kind==="bounce"){const e=outBack(tIn,2.6),tr=(1-e)*.35;return {a:Math.min(clamp(tIn*2.5,0,1),fo),x:tr*dx,y:tr*(dx?0:dy||-1),s:1,r:0};}
   if(kind==="spring"){const e=outBack(tIn,1.25),tr=(1-e)*1.1+(1-fo)*.6,ddy=dx?0:dy||-1;return {a:Math.min(clamp(tIn*2.5,0,1),fo),x:tr*dx,y:tr*ddy,s:.97+.03*Math.min(1,e),r:0};}
+  if(kind==="elastic"){ // same damped spring as the app: small -> big -> settles
+    const t=into/1000,w=2*Math.PI*1.7*(420/ms),z=.85-.7*.55,wd=w*Math.sqrt(1-z*z);
+    const sp=1-.6*Math.exp(-z*w*t)*(Math.cos(wd*t)+z*w/wd*Math.sin(wd*t));
+    return {a:Math.min(clamp(t/.12,0,1),fo),x:0,y:0,s:Math.max(0,sp)*(.85+.15*fo),r:0};}
   if(kind==="spin"){const e=outBack(tIn,1.6),turn=dx<0||dy>0?1:-1;return {a:Math.min(clamp(tIn*3,0,1),fo),x:0,y:0,s:Math.max(0,.3+.7*e)*(.85+.15*fo),r:(1-e)*140*turn+(1-fo)*25*-turn};}
   const e=outCubic(tIn),tr=(1-e)*.18;return {a:Math.min(e,fo),x:tr*dx,y:tr*dy,s:.96+.04*e,r:0}; // slide
 }
@@ -487,13 +492,13 @@ lanes.addEventListener("pointerup",endDrag);lanes.addEventListener("pointercance
 lanes.addEventListener("keydown",e=>{const d=e.key==="ArrowRight"?250:e.key==="ArrowLeft"?-250:0;if(!d)return;e.preventDefault();setPlaying(false);clock=clamp(clock+d,0,LOOP-1);last=clock;});
 
 // ---------- make-your-own playground ----------
-const ENTS=[["pop","Pop"],["slide","Slide"],["spring","Apple spring"],["spin","Spin pop"],["bounce","Bounce"],["scale","Grow"],["fade","Fade"]];
-const TINTS=[["Light","linear-gradient(180deg,rgba(246,246,248,.72),rgba(246,246,248,.58))","#1d1d1f"],["Dark","linear-gradient(180deg,rgba(28,28,32,.62),rgba(20,20,24,.72))","#fff"],["Mint","linear-gradient(180deg,rgba(94,234,212,.6),rgba(94,234,212,.45))","#062a24"],["Sunset","linear-gradient(180deg,rgba(255,138,101,.65),rgba(255,94,138,.55))","#3a0d1a"]];
-const card=$("card"),tilt=$("tilt");let ent="spin",entStart=performance.now();
+const ENTS=[["elastic","Elastic pop"],["pop","Pop"],["slide","Slide"],["spring","Apple spring"],["spin","Spin pop"],["bounce","Bounce"],["scale","Grow"],["fade","Fade"]];
+const TINTS=[["Light","linear-gradient(180deg,rgba(246,246,248,.72),rgba(246,246,248,.58))","#1d1d1f"],["Dark","linear-gradient(180deg,rgba(28,28,32,.62),rgba(20,20,24,.72))","#fff"],["Mint","linear-gradient(180deg,rgba(94,234,212,.6),rgba(94,234,212,.45))","#062a24"],["Sunset","linear-gradient(180deg,rgba(255,138,101,.65),rgba(255,94,138,.55))","#3a0d1a"],["Soft card","linear-gradient(#ffffff,#ffffff)","#16161d","0 34px 80px rgba(60,50,120,.22),0 5px 14px rgba(60,50,120,.12)"]];
+const card=$("card"),tilt=$("tilt");let ent="elastic",entStart=performance.now();
 $("ents").innerHTML=ENTS.map(([k,l])=>`<button class="chip" type="button" data-k="${k}" aria-pressed="${k===ent}">${l}</button>`).join("");
 $("tints").innerHTML=TINTS.map(([l,g],i)=>`<button class="tint" type="button" data-i="${i}" aria-label="${l} glass" aria-pressed="${i===0}" style="background:${g},#1f2547"></button>`).join("");
 $("ents").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;ent=b.dataset.k;entStart=performance.now();$("ents").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));if(soundOn)play(ent==="spring"?"notification":ent==="spin"?"whoosh":"pop");});
-$("tints").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const[,g,ink]=TINTS[b.dataset.i];card.style.background=`linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,0) 35%),${g}`;card.style.color=ink;$("tints").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));});
+$("tints").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const[,g,ink,sh]=TINTS[b.dataset.i];card.style.background=`linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,0) 35%),${g}`;card.style.color=ink;card.style.boxShadow=sh||"";card.style.borderRadius=sh?"26px":"";card.style.backdropFilter=sh?"none":"";const tl=$("ctile"),star=tl.querySelector("path");tl.style.background=sh?"#f1effa":"";tl.style.display=sh?"grid":"";tl.style.placeItems=sh?"center":"";star.setAttribute("fill",sh?"#6b5bd6":"#fff");$("tints").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));});
 tilt.addEventListener("input",()=>{$("tiltv").textContent=tilt.value+"°";});
 $("words").addEventListener("input",e=>{$("ctitle").textContent=e.target.value||"Your pop-up";});
 function cardFrame(now){
