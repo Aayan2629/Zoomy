@@ -1,0 +1,151 @@
+# zoomy-mac-release.yml: builds, signs and publishes the Zoomy Mac download on
+# GitHub's own Macs, so nothing has to run on your computer.
+#
+# How to use: GitHub → Actions → "Zoomy Mac release" → Run workflow → type a
+# version (e.g. 2.0.0-beta.3) → Run. About 20–40 minutes later the new
+# Zoomy-mac-arm64.dmg is the latest release, and the website's Download button
+# (releases/latest/download/Zoomy-mac-arm64.dmg) gives it to everyone.
+#
+# Needs these repo secrets (Settings → Secrets and variables → Actions):
+#   APPLE_SIGNING_CERTIFICATE_P12_BASE64  your "Developer ID Application" certificate, exported as .p12, base64'd
+#   APPLE_SIGNING_CERTIFICATE_PASSWORD    the password you chose when exporting the .p12
+#   APPLE_ID                              your Apple ID email
+#   APPLE_APP_SPECIFIC_PASSWORD           an app-specific password from account.apple.com
+#   APPLE_TEAM_ID                         your 10-character Team ID
+#
+# Steps run top to bottom, like the lines of a main() in C. If one fails, the
+# rest are skipped and nothing is published.
+
+name: Zoomy Mac release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version number, e.g. 2.0.0-beta.3 (must be new)"
+        required: true
+        type: string
+
+permissions:
+  contents: write # needed to create the GitHub release
+
+concurrency:
+  group: zoomy-mac-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build, sign, notarize and publish (Apple silicon)
+    runs-on: macos-15 # an Apple silicon Mac, so we build the arm64 app natively
+    timeout-minutes: 90
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - name: Check the version number
+        run: |
+          set -euo pipefail
+          # Only allow things like 2.0.1 or 2.0.0-beta.3, so the tag is always valid.
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::'$VERSION' isn't a version number like 2.0.0-beta.3"; exit 1
+          fi
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Release v$VERSION already exists. Pick a higher number."; exit 1
+          fi
+
+      - name: Check the Apple secrets are set
+        env:
+          APPLE_SIGNING_CERTIFICATE_P12_BASE64: ${{ secrets.APPLE_SIGNING_CERTIFICATE_P12_BASE64 }}
+          APPLE_SIGNING_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_SIGNING_CERTIFICATE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in APPLE_SIGNING_CERTIFICATE_P12_BASE64 APPLE_SIGNING_CERTIFICATE_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing repo secret: $name (Settings → Secrets and variables → Actions)"; exit 1
+            fi
+          done
+
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Load the signing certificate
+        env:
+          APPLE_SIGNING_CERTIFICATE_P12_BASE64: ${{ secrets.APPLE_SIGNING_CERTIFICATE_P12_BASE64 }}
+          APPLE_SIGNING_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_SIGNING_CERTIFICATE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          # electron-builder reads the certificate from CSC_LINK / CSC_KEY_PASSWORD.
+          CERT_PATH="$RUNNER_TEMP/developer-id.p12"
+          echo "$APPLE_SIGNING_CERTIFICATE_P12_BASE64" | base64 --decode > "$CERT_PATH"
+          {
+            echo "CSC_LINK=$CERT_PATH"
+            echo "CSC_KEY_PASSWORD=$APPLE_SIGNING_CERTIFICATE_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Install dependencies
+        run: |
+          npm ci --ignore-scripts
+          node scripts/install-ffmpeg-static.mjs
+          npx electron-builder install-app-deps
+
+      - name: Build native macOS helpers
+        run: npm run build:platform-native-helpers
+
+      - name: Set the version number
+        run: npm version "$VERSION" --no-git-tag-version --allow-same-version
+
+      - name: Build the app
+        run: |
+          npx tsc
+          npx vite build --config vite.config.ts
+          npm run normalize:electron-main-cjs
+          npm run smoke:electron-main-cjs
+
+      - name: Package, sign and notarize the app
+        run: |
+          # notarize=true sends the app to Apple and staples the approval to it.
+          npx electron-builder --mac dmg --arm64 --publish never \
+            -c.mac.forceCodeSigning=true \
+            -c.mac.notarize=true
+
+      - name: Notarize and staple the DMG
+        run: |
+          set -euo pipefail
+          BUILT="$(ls release/*.dmg | head -1)"
+          [ -f "$BUILT" ] || { echo "::error::No DMG was built"; exit 1; }
+          # The website's Download button asks for exactly this name.
+          mv "$BUILT" release/Zoomy-mac-arm64.dmg
+          xcrun notarytool submit release/Zoomy-mac-arm64.dmg \
+            --apple-id "$APPLE_ID" --password "$APPLE_APP_SPECIFIC_PASSWORD" \
+            --team-id "$APPLE_TEAM_ID" --wait
+          xcrun stapler staple release/Zoomy-mac-arm64.dmg
+
+      - name: Check macOS accepts it
+        run: |
+          set -euo pipefail
+          spctl -a -vvv -t install release/Zoomy-mac-arm64.dmg 2>&1 | tee "$RUNNER_TEMP/spctl.txt"
+          grep -q "accepted" "$RUNNER_TEMP/spctl.txt" || { echo "::error::macOS rejected the DMG"; exit 1; }
+
+      - name: Publish the release
+        run: |
+          set -euo pipefail
+          gh release create "v$VERSION" release/Zoomy-mac-arm64.dmg \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Zoomy $VERSION" \
+            --notes "Zoomy $VERSION for Mac (Apple silicon). Download Zoomy-mac-arm64.dmg below, or from the website." \
+            --latest
